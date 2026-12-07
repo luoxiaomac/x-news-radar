@@ -1,0 +1,13 @@
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/briefings/
+data/last_briefing.txt
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.pytest_cache/
+.python-version
+data/live-briefing.txt
+data/reddit-ingest-*.json

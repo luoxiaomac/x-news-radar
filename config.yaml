@@ -1,0 +1,60 @@
+# x-news-radar — 运行时配置（不含任何密钥）
+# DeepSeek 密钥只允许从环境变量 DEEPSEEK_API_KEY 读取
+
+db_path: ./data/radar.db
+
+deepseek:
+  api_url: https://api.deepseek.com/chat/completions
+  model: deepseek-chat
+  timeout_seconds: 90
+  temperature: 0.2
+  max_tokens: 16000
+
+fetch:
+  timeout_seconds: 10
+  max_consecutive_failures: 5
+  user_agent: "x-news-radar/0.1 (+personal-research; feed-reader)"
+  max_entries_per_source: 80
+
+dedup:
+  jaccard_threshold: 0.65
+  window_hours: 48
+
+analyzer:
+  batch_size: 80
+  max_batches: 10
+  snapshot_max_chars: 800
+
+ranker:
+  min_score: 6.5
+  random_floor: 6.0
+  max_items: 20
+  hours_offset: 2
+  recency_exp: 1.3
+  health_base: 0.8
+  health_coef: 0.02
+  slots:
+    exploit: 11
+    explore: 7
+    random: 2
+
+feedback:
+  taste_max_examples: 15
+
+summarizer:
+  min_content_chars: 800
+  max_body_chars: 12000
+  batch_size: 10
+  timeout_seconds: 90
+
+notifier:
+  display_max: 8
+  next_batch_size: 6
+  hook_max_chars: 65
+
+form_blurb:
+  max_chars: 70
+  batch_size: 10
+  snapshot_max_chars: 1200
+  timeout_seconds: 90
+

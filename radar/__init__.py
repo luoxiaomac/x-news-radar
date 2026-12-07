@@ -1,0 +1,48 @@
+"""x-news-radar: personal long-tail information discovery."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+VERSION = "0.1.0"
+ROOT = Path(__file__).resolve().parent.parent
+
+DIM_FIELDS = (
+    "dim_counterintuitive",
+    "dim_mechanism",
+    "dim_isomorphism",
+    "dim_obscurity",
+    "dim_story",
+)
+
+STATUSES = ("pending", "scored", "pushed", "dropped")
+CORE_TIERS = frozenset({"S", "A"})
+
+
+def source_is_core(item: dict) -> bool:
+    """Exploit vs explore: explicit is_core, else S/A tiers are core."""
+    if "is_core" in item:
+        return bool(item["is_core"])
+    return str(item.get("source_tier") or "").upper() in CORE_TIERS
+
+
+def feed_url_of(item: dict) -> str:
+    return str(item.get("feed_url") or item.get("url") or "").strip()
+FEEDBACK_MAP = {
+    "用了": "used",
+    "好": "good",
+    "垃圾": "garbage",
+    "展开": "expand",
+}
+
+
+def load_config(path: Path | None = None) -> dict[str, Any]:
+    cfg_path = path or (ROOT / "config.yaml")
+    with cfg_path.open(encoding="utf-8") as fh:
+        data = yaml.safe_load(fh)
+    if not isinstance(data, dict):
+        raise ValueError("config.yaml must be a mapping")
+    return data

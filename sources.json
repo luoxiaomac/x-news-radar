@@ -1,0 +1,371 @@
+[
+  {
+    "source_id": "simon_willison",
+    "name": "Simon Willison's Weblog (AI工程与本地工具)",
+    "url": "https://simonwillison.net/atom/everything/",
+    "feed_url": "https://simonwillison.net/atom/everything/",
+    "category": "AI",
+    "source_type": "atom",
+    "source_tier": "S"
+  },
+  {
+    "source_id": "hn_show",
+    "name": "Show HN (独立开发者与冷门工具)",
+    "url": "https://hnrss.org/show?points=30",
+    "feed_url": "https://hnrss.org/show?points=30",
+    "category": "tech",
+    "source_type": "rss",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "marginal_revolution",
+    "name": "Marginal Revolution (行为经济学与冷门研究)",
+    "url": "https://marginalrevolution.com/feed",
+    "feed_url": "https://marginalrevolution.com/feed",
+    "category": "economics",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "hackaday",
+    "name": "Hackaday (硬件极客与奇葩DIY)",
+    "url": "https://hackaday.com/blog/feed/",
+    "feed_url": "https://hackaday.com/blog/feed/",
+    "category": "tech",
+    "source_type": "rss",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "quanta_magazine",
+    "name": "Quanta Magazine (前沿物理与数学突破)",
+    "url": "https://api.quantamagazine.org/feed/",
+    "feed_url": "https://api.quantamagazine.org/feed/",
+    "category": "science",
+    "source_type": "rss",
+    "source_tier": "S"
+  },
+  {
+    "source_id": "phys_org",
+    "name": "Phys.org (物理与工程前沿简讯)",
+    "url": "https://phys.org/rss-feed/",
+    "feed_url": "https://phys.org/rss-feed/",
+    "category": "science",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "nautilus_sci",
+    "name": "Nautilus (科学与哲学跨界)",
+    "url": "https://nautil.us/feed/",
+    "feed_url": "https://nautil.us/feed/",
+    "category": "science",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "psypost",
+    "name": "PsyPost (反直觉心理学与行为实验)",
+    "url": "https://www.psypost.org/feed/",
+    "feed_url": "https://www.psypost.org/feed/",
+    "category": "psychology",
+    "source_type": "rss",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "psyche_co",
+    "name": "Psyche (认知规律与心智实践)",
+    "url": "https://psyche.co/feed",
+    "feed_url": "https://psyche.co/feed",
+    "category": "psychology",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "the_conversation",
+    "name": "The Conversation (学者视角的社会与科学短评)",
+    "url": "https://theconversation.com/us/articles.atom",
+    "feed_url": "https://theconversation.com/us/articles.atom",
+    "category": "society",
+    "source_type": "atom",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "atlas_obscura",
+    "name": "Atlas Obscura (全球冷门奇闻与隐秘地点)",
+    "url": "https://www.atlasobscura.com/feeds/latest",
+    "feed_url": "https://www.atlasobscura.com/feeds/latest",
+    "category": "oddities",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "jstor_daily",
+    "name": "JSTOR Daily (用学术论文拆解当下社会现象)",
+    "url": "https://daily.jstor.org/feed/",
+    "feed_url": "https://daily.jstor.org/feed/",
+    "category": "society",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "aeon_essays",
+    "name": "Aeon (深度思想实验与跨学科长文)",
+    "url": "https://aeon.co/feed.rss",
+    "feed_url": "https://aeon.co/feed.rss",
+    "category": "psychology",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "public_domain_review",
+    "name": "The Public Domain Review (历史奇书与被遗忘的发明)",
+    "url": "https://publicdomainreview.org/rss.xml",
+    "feed_url": "https://publicdomainreview.org/rss.xml",
+    "category": "oddities",
+    "source_type": "rss",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "smithsonian_smartnews",
+    "name": "Smithsonian Smart News (博物馆级冷门科学史与奇闻)",
+    "url": "https://www.smithsonianmag.com/rss/smart-news/",
+    "feed_url": "https://www.smithsonianmag.com/rss/smart-news/",
+    "category": "oddities",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "v2ex_create",
+    "name": "V2EX 分享创造 (独立开发与冷门小工具)",
+    "url": "https://www.v2ex.com/feed/create.xml",
+    "feed_url": "https://www.v2ex.com/feed/create.xml",
+    "category": "tech",
+    "source_type": "atom",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "sspai_main",
+    "name": "少数派 (效率工具与数字生活方式)",
+    "url": "https://sspai.com/feed",
+    "feed_url": "https://sspai.com/feed",
+    "category": "tech",
+    "source_type": "rss",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "chinanews_society",
+    "name": "中新网社会 (社会切片与地方奇闻)",
+    "url": "https://www.chinanews.com/rss/society.xml",
+    "feed_url": "https://www.chinanews.com/rss/society.xml",
+    "category": "society",
+    "source_type": "rss",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "ifanr_feed",
+    "name": "爱范儿 (消费科技与产品观察)",
+    "url": "https://www.ifanr.com/feed",
+    "feed_url": "https://www.ifanr.com/feed",
+    "category": "tech",
+    "source_type": "rss",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "gcores_all",
+    "name": "机核 (游戏文化与博物闲聊)",
+    "url": "https://www.gcores.com/rss",
+    "feed_url": "https://www.gcores.com/rss",
+    "category": "subculture",
+    "source_type": "rss",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "ruanyifeng_blog",
+    "name": "阮一峰的网络日志 (科技周刊与冷知识)",
+    "url": "https://www.ruanyifeng.com/blog/atom.xml",
+    "feed_url": "https://www.ruanyifeng.com/blog/atom.xml",
+    "category": "tech",
+    "source_type": "atom",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "kr36_main",
+    "name": "36氪 (创业与产业里的具体故事)",
+    "url": "https://www.36kr.com/feed",
+    "feed_url": "https://www.36kr.com/feed",
+    "category": "tech",
+    "source_type": "rss",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "sinica_research",
+    "name": "研之有物 (中研院：冷门研究与历史切片)",
+    "url": "https://research.sinica.edu.tw/feed/",
+    "feed_url": "https://research.sinica.edu.tw/feed/",
+    "category": "science",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "neureality",
+    "name": "神经现实 (认知科学与心理机制)",
+    "url": "https://neu-reality.com/feed/",
+    "feed_url": "https://neu-reality.com/feed/",
+    "category": "psychology",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "pansci_asia",
+    "name": "泛科学 PanSci (台湾科普与反直觉科学)",
+    "url": "https://pansci.asia/feed",
+    "feed_url": "https://pansci.asia/feed",
+    "category": "science",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "kexue_fm",
+    "name": "科学空间 (可核验的数学与机器学习机制)",
+    "url": "https://kexue.fm/feed",
+    "feed_url": "https://kexue.fm/feed",
+    "category": "science",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "crossing_cw",
+    "name": "换日线 Crossing (跨界观察与社会机制)",
+    "url": "https://crossing.cw.com.tw/rss",
+    "feed_url": "https://crossing.cw.com.tw/rss",
+    "category": "society",
+    "source_type": "rss",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "reuters_breaking_1h",
+    "name": "Reuters 路透社实时快讯 (过去1小时)",
+    "url": "https://news.google.com/rss/search?q=site:reuters.com+when:1h&hl=en-US&gl=US&ceid=US:en",
+    "feed_url": "https://news.google.com/rss/search?q=site:reuters.com+when:1h&hl=en-US&gl=US&ceid=US:en",
+    "category": "economics",
+    "source_type": "rss",
+    "source_tier": "S"
+  },
+  {
+    "source_id": "ap_breaking_1h",
+    "name": "AP 美联社实时突发 (过去1小时)",
+    "url": "https://news.google.com/rss/search?q=site:apnews.com+when:1h&hl=en-US&gl=US&ceid=US:en",
+    "feed_url": "https://news.google.com/rss/search?q=site:apnews.com+when:1h&hl=en-US&gl=US&ceid=US:en",
+    "category": "society",
+    "source_type": "rss",
+    "source_tier": "S"
+  },
+  {
+    "source_id": "bloomberg_markets_1h",
+    "name": "Bloomberg 彭博市场与商业异动 (过去1小时)",
+    "url": "https://news.google.com/rss/search?q=site:bloomberg.com+when:1h&hl=en-US&gl=US&ceid=US:en",
+    "feed_url": "https://news.google.com/rss/search?q=site:bloomberg.com+when:1h&hl=en-US&gl=US&ceid=US:en",
+    "category": "economics",
+    "source_type": "rss",
+    "source_tier": "S"
+  },
+  {
+    "source_id": "bbc_world_fast",
+    "name": "BBC World 国际突发头条 (直连)",
+    "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+    "feed_url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+    "category": "society",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "npr_news_fast",
+    "name": "NPR 美国国家公共电台快讯 (直连)",
+    "url": "https://feeds.npr.org/1001/rss.xml",
+    "feed_url": "https://feeds.npr.org/1001/rss.xml",
+    "category": "society",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "wallstreetcn_live",
+    "name": "华尔街见闻实时快讯 (全球宏观与市场异动)",
+    "url": "https://dedicated.wallstreetcn.com/rss.xml",
+    "feed_url": "https://dedicated.wallstreetcn.com/rss.xml",
+    "category": "economics",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "cls_telegraph",
+    "name": "财联社电报 (市场与产业快讯)",
+    "url": "http://127.0.0.1:1200/cls/telegraph",
+    "feed_url": "http://127.0.0.1:1200/cls/telegraph",
+    "category": "economics",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "thepaper_fast",
+    "name": "澎湃新闻时事 (国内时政与社会现场)",
+    "url": "http://127.0.0.1:1200/thepaper/channel/25950",
+    "feed_url": "http://127.0.0.1:1200/thepaper/channel/25950",
+    "category": "society",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "caixin_hot",
+    "name": "财新网最新文章 (财经调查与产业深稿)",
+    "url": "http://127.0.0.1:1200/caixin/latest",
+    "feed_url": "http://127.0.0.1:1200/caixin/latest",
+    "category": "economics",
+    "source_type": "rss",
+    "source_tier": "A"
+  },
+  {
+    "source_id": "chinanews_scroll",
+    "name": "中国新闻网 · 24小时即时滚动 (直连)",
+    "url": "https://www.chinanews.com/rss/scroll-news.xml",
+    "feed_url": "https://www.chinanews.com/rss/scroll-news.xml",
+    "category": "society",
+    "source_type": "rss",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "reddit_nottheonion",
+    "name": "r/nottheonion（比洋葱新闻还离谱的真实奇闻）",
+    "url": "https://www.reddit.com/r/nottheonion/",
+    "feed_url": "https://www.reddit.com/r/nottheonion/",
+    "category": "society",
+    "source_type": "reddit",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "reddit_crazyideas",
+    "name": "r/crazyideas（高密度脑洞与反常识观点）",
+    "url": "https://www.reddit.com/r/crazyideas/",
+    "feed_url": "https://www.reddit.com/r/crazyideas/",
+    "category": "society",
+    "source_type": "reddit",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "reddit_showerthoughts",
+    "name": "r/Showerthoughts（高密度脑洞与反常识观点）",
+    "url": "https://www.reddit.com/r/Showerthoughts/",
+    "feed_url": "https://www.reddit.com/r/Showerthoughts/",
+    "category": "society",
+    "source_type": "reddit",
+    "source_tier": "B"
+  },
+  {
+    "source_id": "reddit_boringdystopia",
+    "name": "r/boringdystopia（赛博朋克式的荒诞社会切片）",
+    "url": "https://www.reddit.com/r/boringdystopia/",
+    "feed_url": "https://www.reddit.com/r/boringdystopia/",
+    "category": "society",
+    "source_type": "reddit",
+    "source_tier": "B"
+  }
+]
