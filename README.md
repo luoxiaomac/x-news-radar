@@ -1,130 +1,144 @@
 # x-news-radar
 
-轻量级单进程个人长尾信息雷达：为 X 内容创作发掘反直觉事件、冷门研究、跨领域同构与小众奇闻。
+> 为 X（Twitter）内容创作者打造的轻量级单进程个人情报雷达：抓取全球长尾好料与一手快讯，用极低 Token 筛选「反直觉、可核验、有机制」的选题灵感，并与 Bot 联动形成 **推卡 → 点选深挖 → 屏蔽进化 → X 互动反哺** 的完整创作闭环。
 
-确定性 Python 做抓取、归一化、去重与状态机；DeepSeek 只做批量主观判断。候选池每轮最多 20 条（推送展示 6～8 条灵感卡），主通道低于 6.5 不推，槽位 **11 精准 : 7 跨界 : 2 随机盲盒**。
+---
 
-机器人部署、查找路径、每日流程和打分说明见 `AGENT.md`。
+## 为什么做这个项目
 
-## 原则
+X 上最不缺的是二手搬运和通稿，真正稀缺的是**注意力**和**信息差**：
+- **0 Token 体力活**：RSS/Atom 并发抓取、纯文本快照、URL 参数清洗 + SHA256 硬去重、48 小时标题 Jaccard 软去重、SQLite 状态机，全部由确定性 Python 完成。
+- **极低 Token 主观判断**：DeepSeek 只对 `pending` 条目做批量打分（跨源 round-robin，每批最多 80 条），只给过线并入选展示的 6～8 条补全文、写摘要、生成 X Hook / 切口和客观事实说明（`form_blurb`）。
+- **防茧房的槽位机制**：候选池 20 条按 **11 精准（exploit）: 7 跨界（explore）: 2 盲盒（random）** 分配；展示截断（默认 8 条）按比例抽选（**4 精准 : 3 跨界 : 1 盲盒**），宁缺毋滥。
+- **越用越懂你的双向闭环**：
+  - 未勾选默认**中性跳过**，不惩罚；
+  - 明确说 `#编号 别推 [原因]` 直接写入 `taste.md` 动态屏蔽区，下一轮打分从源头过滤；
+  - 每晚同步 X 发帖与互动数据（`x_sync.py`），雷达来源的高互动爆款反哺排序权重，非雷达自发高互动帖自动提炼成正向偏好规则（`daily_report.py`）。
+- **安全与防幻觉设计**：仓库与配置中绝不存任何 API Key（`DEEPSEEK_API_KEY` 仅从环境变量读取）；输入内容经 XML 转义防 Prompt Injection；模型禁止输出 URL，所有推送链接由 Python 按 `article_id` 从 SQLite 强回填。
 
-- **0 Token 体力活**：RSS 抓取、纯文本快照、URL 硬去重、标题 Jaccard 软去重、SQLite 状态。
-- **极低 Token 判断**：pending 每批最多 80 条（跨源 round-robin，避免字母序信源占满），连同 `taste.md` 送给 DeepSeek；一轮最多 `max_batches` 批。
-- **宁缺毋滥**：主通道 `ai_base_score < 6.5` 不进 exploit/explore；盲盒底线 `>= 6.0`。
-- **绝对安全**：仓库与配置里没有 API Key。`DEEPSEEK_API_KEY` 只从环境变量读。模型禁止发明 URL，推送时由 Python 按 `article_id` 从 SQLite 回填 `original_url`。
+---
 
-## 目录
+## 工作流一览
+
+```text
+RSS/Atom 并发抓取 (+ 可选 Reddit 采集)
+        │
+        ▼
+URL 硬去重 + 48h 标题 Jaccard 软去重 ──▶ SQLite (data/radar.db)
+        │
+        ▼
+DeepSeek 批量打分 (结合 taste.md 静态品味 + 动态偏好/屏蔽规则)
+        │
+        ▼
+分档时效衰减 (news 7d / evergreen 30d) + 反馈与 X 互动加权
+        │
+        ▼
+按槽位比例展示 6～8 条 (4 精准 : 3 跨界 : 1 盲盒) ──▶ run.py --json
+        │
+        ├── 勾选想挖 ──▶ feedback.py "#编号 好/写" + Bot 深挖素材包与 3 种切口
+        ├── 未勾选   ──▶ 中性跳过，零惩罚
+        ├── 明确屏蔽 ──▶ feedback.py "#编号 别推 原因" ──▶ 写入 taste.md 动态屏蔽规则
+        └── 每晚复盘 ──▶ x_sync.py 同步 X 互动 + daily_report.py --json 进化品味
+```
+
+---
+
+## 快速开始
+
+### 1. 安装依赖
+
+```bash
+git clone https://github.com/luoxiaomac/x-news-radar.git
+cd x-news-radar
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+### 2. 无 Key 本地试跑（Mock 模式）
+
+不需要 API Key，直接体验完整流水线与 JSON 输出：
+
+```bash
+.venv/bin/python3 run.py --mock-llm --seed-fixtures --skip-fetch
+# 或输出结构化 JSON（日志走 stderr，stdout 为纯 JSON）
+.venv/bin/python3 run.py --mock-llm --seed-fixtures --skip-fetch --json
+```
+
+### 3. 真实运行（DeepSeek 打分）
+
+```bash
+export DEEPSEEK_API_KEY="your-deepseek-api-key"   # 切勿写入代码或配置文件
+.venv/bin/python3 run.py                          # 文本简报 + 写入 data/last_briefing.json
+.venv/bin/python3 run.py --json                   # 结构化 JSON 输出，适合 Bot 直接消费
+.venv/bin/python3 run.py --next-batch --json      # 换一批（从未推送备胎池再取最多 6 条）
+```
+
+> 数据库默认生成在 `./data/radar.db`（WAL 模式）。若本机未部署 RSSHub，`sources.json` 中指向 `http://127.0.0.1:1200/...` 的财联社、澎湃、财新会在连续失败 5 次后自动熔断停用（不会中断主流程）。
+
+---
+
+## 核心命令速查
+
+| 场景 | 命令 |
+| :--- | :--- |
+| 抓取 + 打分 + 推送（Bot 推荐） | `.venv/bin/python3 run.py --json` |
+| 换一批（备胎池再取最多 6 条） | `.venv/bin/python3 run.py --next-batch --json` |
+| 记录正向反馈 / 写稿标记 | `.venv/bin/python3 feedback.py "#104 好"` / `"#104 写"` |
+| 屏蔽同类（写入 `taste.md` 规则） | `.venv/bin/python3 feedback.py "#104 别推 社会猎奇"` |
+| 标记噪音 / 展开原文快照 | `.venv/bin/python3 feedback.py "#104 滚"` / `"#104 展开"` |
+| 导入浏览器采集的 Reddit 帖子 | `.venv/bin/python3 -m radar.reddit_ingest posts.json` |
+| 同步 X 发帖与互动数据 | `.venv/bin/python3 x_sync.py data/x-posts-sync.json` |
+| 生成每日复盘与自发帖品味进化 | `.venv/bin/python3 daily_report.py --json` |
+
+---
+
+## 排序与时效公式
+
+```text
+FinalScore = ai_base_score * (0.8 + 0.02 * health_score) * preference_multiplier
+             / ((EffectiveAgeHours + hours_offset) / hours_offset)^recency_exp
+```
+
+- **真实发布时间 + 最大存活天数 TTL**：优先取 `published_at` 与 `first_seen_at` 中更早者，避免旧文重新入库拿到满分新鲜度；超龄库存自动过滤（`news` 7 天、`evergreen` 30 天）。
+- **归一化分档衰减**：0 小时起点相同；`news` 档（`offset=24h, exp=1.6`）两三天快速衰减，`evergreen` 档（`offset=168h, exp=0.35`）一周内缓慢衰减。
+- **有界偏好乘数（`[0.80, 1.25]`）**：综合近 90 天 `used / good / garbage / muted` 反馈与雷达来源 X 高互动表现（`x_posts`）做贝叶斯平滑，冷启动为 `1.0`，温和贴合习惯且不破坏探索多样性。
+
+---
+
+## 项目结构
 
 ```text
 x-news-radar/
-├── README.md
-├── AGENT.md
-├── config.yaml
-├── taste.md
-├── sources.json
-├── run.py
-├── feedback.py
-├── radar/
-│   ├── __init__.py
-│   ├── db.py
-│   ├── fetcher.py
-│   ├── dedup.py
-│   ├── analyzer.py
-│   ├── ranker.py
-│   ├── notifier.py
-│   ├── cards.py
-│   ├── summarizer.py
-│   ├── form_blurb.py
-│   └── reddit_ingest.py
-└── tests/
+├── run.py                    # 主流水线入口（支持 --json / --next-batch / --mock-llm）
+├── feedback.py               # 反馈记录与 taste.md 滚动样本 / 动态屏蔽规则维护
+├── x_sync.py                 # X 发帖与互动数据同步（写入 SQLite x_posts 表）
+├── daily_report.py           # 每日漏斗复盘、X 战报与自发高互动帖品味自动提炼
+├── config.yaml               # 抓取并发、衰减参数、槽位与偏好乘数配置（不含密钥）
+├── sources.json              # 跨语言信源清单（含 source_tier 与 freshness 标签）
+├── taste.md                  # DeepSeek 打分品味档案 + 动态偏好/屏蔽规则区
+├── AGENT.md / BOT.md         # 机器人对接说明与人设工作流文档
+├── radar/                    # 核心模块（db / fetcher / dedup / analyzer / ranker / cards / form_blurb / notifier / summarizer / reddit_ingest）
+└── tests/                    # 单元测试套件（92 项测试）
 ```
 
-## 安装
-
-```bash
-python3 -m pip install -r requirements.txt
-export DEEPSEEK_API_KEY=...   # 真实打分才需要；切勿写入文件
-```
-
-## 运行
-
-```bash
-# 真实抓取 + DeepSeek
-python3 run.py
-
-# 结构化 JSON 输出（含卡片 + 勾选表单 form_blurb，日志走 stderr，适合 Bot 直接解析）
-python3 run.py --json
-
-# 不调 API：本地 mock 打分（可加 fixtures，跳过 RSS）
-python3 run.py --mock-llm --seed-fixtures --skip-fetch
-```
-
-数据库默认 `./data/radar.db`（WAL）。信源连续失败 5 次会 `enabled=0`。单源超时 10 秒。
-
-## 勾选表单第二行说明（form_blurb）
-
-每次推送先发灵感卡片，再跟一张可勾选表单（提示语「勾几条你感兴趣、想让我挖的」）。选项标题用完整事实标题（不向用户显示 `#编号`）；第二行用 DeepSeek 事实说明（`radar/form_blurb.py`），把事情讲清楚，供决定要不要点开。这不是写作切口 / hook / cut。调用：`generate_form_blurbs(conn, items, ...)`，字段名 `form_blurb`。
-
-## 推送格式（极简灵感卡片流）
-
-选条仍最多 20 条进候选池；**实际推送只展示最炸裂的 6～8 条**，其余留在 `radar.db` 未推送池。对展示条目补全文后压成 hook + 切口。
-
-```text
 ---
-【#104 🎯精准】蜂群用电场投票，群体决策看得见。
-💡 切口：把电场当基础设施
-🔗 https://original-url-from-sqlite
+
+## 安全与隐私说明
+
+- **零密钥入库**：`DEEPSEEK_API_KEY` 仅在运行时从环境变量读取，绝不写入 `config.yaml` 或日志。建议在本机/VPS 上存放在权限 `600` 的独立文件（如 `~/.secrets/deepseek.env`）中按需 `source`。
+- **本地数据隔离**：`.gitignore` 默认忽略 `.env`、`data/*.db*`、`data/briefings/`、`data/last_briefing.*` 与 `data/x-posts-sync.json`。
+- **与 Bot 联动**：完整部署、定时例程（08:00 / 15:00 / 20:00 推卡 + 22:30 复盘）及安全红线见 [`AGENT.md`](./AGENT.md) 与 [`BOT.md`](./BOT.md)。
+
 ---
-```
-
-`original_url` 永远按 `article_id` 从库回填；库中无 URL 的条目直接丢弃。
-
-## 反馈与口令
-
-```bash
-# 换一批（备胎池再吐最多 6 条）
-python3 run.py --next-batch
-
-python3 feedback.py "#104 用了"
-python3 feedback.py "#104 写"    # 同 用了 / used
-python3 feedback.py "#104 好"
-python3 feedback.py "#104 别推 社会猎奇"  # 标记 muted，并写入 taste.md 动态屏蔽规则
-python3 feedback.py "#104 垃圾"
-python3 feedback.py "#104 滚"    # 同 垃圾 / garbage
-python3 feedback.py "#104 展开"
-
-# 每晚同步 X 发帖互动数据 & 生成复盘日报（含自发高互动帖经验提炼）
-python3 x_sync.py data/x-posts-sync.json
-python3 daily_report.py --json
-```
-
-`用了` / `好` / `垃圾` / `别推` 写入 `articles.feedback`，并滚动写入 `taste.md` 正反例（最多 15 条）；`别推`（别名 `屏蔽` / `不感兴趣` / `mute`）额外把原因写入 `taste.md` 的「动态偏好与屏蔽规则」区块，直接影响下一轮 DeepSeek 打分。`展开` 只记反馈、不加分、不写入样本。`#编号 写` 只把该条标为 used。写稿素材包（含 3 个 X 开头切口）由对话侧 Bot 按 `BOT.md` 交付，本仓库不生成成稿。
-
-## 排序公式
-
-```text
-FinalScore = ai_base_score * (0.8 + 0.02 * health_score) * preference_multiplier / ((EffectiveAgeHours + hours_offset) / hours_offset)^recency_exp
-```
-
-- 时效年龄优先取 `published_at` 与 `first_seen_at` 中更早者（避免 RSS 吐陈年旧文拿到满分新鲜度），并按档设最大存活天数 TTL（`news` 7 天、`evergreen` 30 天，超龄自动过滤）。
-- 时效衰减按信源的 `freshness` 分两档（`sources.json` 里标，`config.yaml` 的 `ranker.freshness` 配参数）：分母做了归一化，刚入库（0 小时）时两档都除以 1，起点相同。news 档 `hours_offset=24`、`recency_exp=1.6`，两三天后明显掉分；evergreen 档 `hours_offset=168`、`recency_exp=0.35`，一周尺度上只缓慢下降。信源没标 freshness 时走 `default`（evergreen）。
-- 偏好乘数 `preference_multiplier`：根据近 90 天 SQLite 中的 `feedback`（`used` / `good` / `garbage` / `muted`）以及 `x_posts` 中雷达来源推文的高互动表现按信源与分类做贝叶斯平滑，范围限定在 `[0.80, 1.25]`（冷启动为 `1.0`），轻度贴合用户习惯与 X 实测效果但不破坏探索多样性。
-
-槽位：候选池 exploit 11（`is_core` 且 >= 6.5）/ explore 7（非核心且 >= 6.5）/ random 2（剩余池 >= 6.0），软配额不互相填补；展示截断（默认 8 条 / 换一批 6 条）按槽位比例抽选（例如 8 条对应 4 精准 : 3 跨界 : 1 盲盒），再按总分降序输出。
-
-## 去重
-
-1. URL 硬去重：剥掉 `utm_*` / `ref` / `source` / `fbclid` / `gclid` 后 SHA256，命中 `url_hash` 跳过。
-2. 标题软去重：过去 48h Jaccard > 0.65 标 `dropped`。
 
 ## 测试
 
 ```bash
-python3 -m unittest discover -s tests -v
+.venv/bin/python3 -m unittest discover -s tests -v
 ```
 
-覆盖 URL 清洗、Jaccard、JSON 容错、URL 回填、摘要字段迁移、灵感卡片格式、展示上限与备胎池、11:7:2 槽位。
+---
 
-## 信源
+## License
 
-`sources.json` 为跨语言信源清单，含 `category` / `source_type` / `source_tier`（S/A/B）/ `freshness`（news / evergreen）。loader 把 `url` 映射为 `feed_url`。`source_tier` 为 S 或 A 的进入 exploit，B 进入 explore。抓取失败不会让进程退出；五次连续失败后自动停用该源。 财联社、澎湃、财新三条走本机 RSSHub（`http://127.0.0.1:1200/...`），部署说明见 `AGENT.md`。
+[MIT](./LICENSE)
