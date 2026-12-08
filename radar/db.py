@@ -73,14 +73,36 @@ def init_schema(conn: sqlite3.Connection) -> None:
             pushed_at TEXT,
             feedback TEXT,
             feedback_at TEXT,
+            feedback_reason TEXT,
             drop_reason TEXT,
             FOREIGN KEY (source_id) REFERENCES sources(source_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS x_posts (
+            post_id TEXT PRIMARY KEY,
+            url TEXT NOT NULL,
+            posted_at TEXT NOT NULL,
+            text TEXT NOT NULL,
+            origin TEXT NOT NULL,
+            article_id INTEGER,
+            views INTEGER NOT NULL DEFAULT 0,
+            likes INTEGER NOT NULL DEFAULT 0,
+            reposts INTEGER NOT NULL DEFAULT 0,
+            replies INTEGER NOT NULL DEFAULT 0,
+            bookmarks INTEGER,
+            engagement_score REAL NOT NULL DEFAULT 0.0,
+            evolved_at TEXT,
+            synced_at TEXT NOT NULL,
+            FOREIGN KEY (article_id) REFERENCES articles(article_id)
         );
 
         CREATE INDEX IF NOT EXISTS idx_articles_status ON articles(status);
         CREATE INDEX IF NOT EXISTS idx_articles_url_hash ON articles(url_hash);
         CREATE INDEX IF NOT EXISTS idx_articles_first_seen ON articles(first_seen_at);
         CREATE INDEX IF NOT EXISTS idx_articles_source ON articles(source_id);
+        CREATE INDEX IF NOT EXISTS idx_x_posts_posted_at ON x_posts(posted_at);
+        CREATE INDEX IF NOT EXISTS idx_x_posts_origin ON x_posts(origin);
+        CREATE INDEX IF NOT EXISTS idx_x_posts_article_id ON x_posts(article_id);
         """
     )
     cols = {
@@ -99,6 +121,14 @@ def init_schema(conn: sqlite3.Connection) -> None:
     }
     if "summary" not in article_cols:
         conn.execute("ALTER TABLE articles ADD COLUMN summary TEXT")
+    if "feedback_reason" not in article_cols:
+        conn.execute("ALTER TABLE articles ADD COLUMN feedback_reason TEXT")
+    x_post_cols = {
+        row[1]
+        for row in conn.execute("PRAGMA table_info(x_posts)").fetchall()
+    }
+    if "evolved_at" not in x_post_cols:
+        conn.execute("ALTER TABLE x_posts ADD COLUMN evolved_at TEXT")
     conn.commit()
 
 
@@ -458,17 +488,23 @@ def mark_pushed(
     conn.commit()
 
 
-def apply_feedback(conn: sqlite3.Connection, article_id: int, feedback: str) -> sqlite3.Row:
+def apply_feedback(
+    conn: sqlite3.Connection,
+    article_id: int,
+    feedback: str,
+    *,
+    reason: str | None = None,
+) -> sqlite3.Row:
     row = get_article(conn, article_id)
     if row is None:
         raise KeyError(f"article_id={article_id} not found")
     conn.execute(
         """
         UPDATE articles
-        SET feedback = ?, feedback_at = ?
+        SET feedback = ?, feedback_at = ?, feedback_reason = ?
         WHERE article_id = ?
         """,
-        (feedback, now_iso(), article_id),
+        (feedback, now_iso(), reason, article_id),
     )
     conn.commit()
     return get_article(conn, article_id)
@@ -488,10 +524,171 @@ def update_content_snapshot(
     conn.commit()
 
 
+def compute_engagement_score(
+    *,
+    views: int = 0,
+    likes: int = 0,
+    reposts: int = 0,
+    replies: int = 0,
+    bookmarks: int | None = None,
+) -> float:
+    """Deterministic X post performance score balancing volume and engagement rate."""
+    v = max(0, int(views or 0))
+    l = max(0, int(likes or 0))
+    rp = max(0, int(reposts or 0))
+    re_ = max(0, int(replies or 0))
+    bm = max(0, int(bookmarks)) if bookmarks is not None else 0
+    raw = float(l + 3 * rp + 2 * re_ + 4 * bm)
+    if raw <= 0.0:
+        return 0.0
+    if v <= 0:
+        return round(raw, 2)
+    rate = raw / float(max(v, 100))
+    return round(raw * (1.0 + 10.0 * min(rate, 0.25)), 2)
+
+
+def upsert_x_post(conn: sqlite3.Connection, post: dict[str, Any]) -> dict[str, Any]:
+    """Insert or refresh an X post record; auto-marks linked radar article as used."""
+    post_id = str(post.get("post_id") or "").strip()
+    url = str(post.get("url") or "").strip()
+    posted_at = str(post.get("posted_at") or "").strip() or now_iso()
+    text = " ".join(str(post.get("text") or "").split())
+    origin = str(post.get("origin") or "organic").strip().lower()
+    if not post_id:
+        raise ValueError("x_post missing post_id")
+    if not url:
+        raise ValueError(f"x_post {post_id} missing url")
+    if origin not in {"radar", "organic"}:
+        raise ValueError(f"x_post {post_id} invalid origin: {origin!r}")
+
+    raw_aid = post.get("article_id")
+    article_id: int | None = None
+    if raw_aid is not None and str(raw_aid).strip() != "":
+        article_id = int(raw_aid)
+        if get_article(conn, article_id) is None:
+            article_id = None
+            origin = "organic"
+
+    views = max(0, int(post.get("views") or 0))
+    likes = max(0, int(post.get("likes") or 0))
+    reposts = max(0, int(post.get("reposts") or 0))
+    replies = max(0, int(post.get("replies") or 0))
+    raw_bm = post.get("bookmarks")
+    bookmarks = max(0, int(raw_bm)) if raw_bm is not None and str(raw_bm).strip() != "" else None
+    eng = compute_engagement_score(
+        views=views, likes=likes, reposts=reposts, replies=replies, bookmarks=bookmarks
+    )
+    synced = now_iso()
+
+    conn.execute(
+        """
+        INSERT INTO x_posts (
+            post_id, url, posted_at, text, origin, article_id,
+            views, likes, reposts, replies, bookmarks, engagement_score, synced_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(post_id) DO UPDATE SET
+            url = excluded.url,
+            posted_at = excluded.posted_at,
+            text = excluded.text,
+            origin = excluded.origin,
+            article_id = COALESCE(excluded.article_id, x_posts.article_id),
+            views = excluded.views,
+            likes = excluded.likes,
+            reposts = excluded.reposts,
+            replies = excluded.replies,
+            bookmarks = COALESCE(excluded.bookmarks, x_posts.bookmarks),
+            engagement_score = excluded.engagement_score,
+            synced_at = excluded.synced_at
+        """,
+        (
+            post_id,
+            url,
+            posted_at,
+            text,
+            origin,
+            article_id,
+            views,
+            likes,
+            reposts,
+            replies,
+            bookmarks,
+            eng,
+            synced,
+        ),
+    )
+
+    marked_used = False
+    if origin == "radar" and article_id is not None:
+        art = get_article(conn, article_id)
+        if art is not None and (art["feedback"] in {None, "", "expand", "good"}):
+            conn.execute(
+                """
+                UPDATE articles
+                SET feedback = 'used', feedback_at = ?
+                WHERE article_id = ?
+                """,
+                (synced, article_id),
+            )
+            marked_used = True
+    conn.commit()
+    return {
+        "post_id": post_id,
+        "origin": origin,
+        "article_id": article_id,
+        "engagement_score": eng,
+        "marked_used": marked_used,
+    }
+
+
+def recent_x_posts(
+    conn: sqlite3.Connection, *, days: int = 3, origin: str | None = None
+) -> list[sqlite3.Row]:
+    cutoff = (datetime.now(UTC) - timedelta(days=max(1, int(days)))).replace(
+        microsecond=0
+    ).isoformat()
+    if origin:
+        return list(
+            conn.execute(
+                """
+                SELECT x.*, a.source_id, a.title AS article_title, s.category
+                FROM x_posts x
+                LEFT JOIN articles a ON a.article_id = x.article_id
+                LEFT JOIN sources s ON s.source_id = a.source_id
+                WHERE x.posted_at >= ? AND x.origin = ?
+                ORDER BY x.engagement_score DESC, x.posted_at DESC
+                """,
+                (cutoff, origin),
+            ).fetchall()
+        )
+    return list(
+        conn.execute(
+            """
+            SELECT x.*, a.source_id, a.title AS article_title, s.category
+            FROM x_posts x
+            LEFT JOIN articles a ON a.article_id = x.article_id
+            LEFT JOIN sources s ON s.source_id = a.source_id
+            WHERE x.posted_at >= ?
+            ORDER BY x.engagement_score DESC, x.posted_at DESC
+            """,
+            (cutoff,),
+        ).fetchall()
+    )
+
+
+def mark_x_posts_evolved(conn: sqlite3.Connection, post_ids: Iterable[str]) -> None:
+    ts = now_iso()
+    for pid in post_ids:
+        conn.execute(
+            "UPDATE x_posts SET evolved_at = ? WHERE post_id = ?",
+            (ts, str(pid)),
+        )
+    conn.commit()
+
+
 def feedback_stats(
     conn: sqlite3.Connection, window_days: int = 90
 ) -> dict[str, dict[str, dict[str, int]]]:
-    """Aggregate recent user feedback counts by source_id and category."""
+    """Aggregate recent user feedback and high-performing radar X posts by source & category."""
     cutoff = (datetime.now(UTC) - timedelta(days=max(1, int(window_days)))).replace(
         microsecond=0
     ).isoformat()
@@ -500,7 +697,7 @@ def feedback_stats(
         SELECT a.source_id, s.category, a.feedback, COUNT(*) AS cnt
         FROM articles a
         JOIN sources s ON s.source_id = a.source_id
-        WHERE a.feedback IN ('used', 'good', 'garbage')
+        WHERE a.feedback IN ('used', 'good', 'garbage', 'muted')
           AND (a.feedback_at IS NULL OR a.feedback_at >= ?)
         GROUP BY a.source_id, s.category, a.feedback
         """,
@@ -508,15 +705,54 @@ def feedback_stats(
     ).fetchall()
     by_source: dict[str, dict[str, int]] = {}
     by_category: dict[str, dict[str, int]] = {}
+
+    def _empty_bucket() -> dict[str, int]:
+        return {"used": 0, "good": 0, "garbage": 0, "muted": 0, "x_hits": 0}
+
     for row in rows:
         sid = str(row["source_id"])
         cat = str(row["category"])
         fb = str(row["feedback"])
         cnt = int(row["cnt"])
-        src_bucket = by_source.setdefault(sid, {"used": 0, "good": 0, "garbage": 0})
+        src_bucket = by_source.setdefault(sid, _empty_bucket())
         src_bucket[fb] = src_bucket.get(fb, 0) + cnt
-        cat_bucket = by_category.setdefault(cat, {"used": 0, "good": 0, "garbage": 0})
+        cat_bucket = by_category.setdefault(cat, _empty_bucket())
         cat_bucket[fb] = cat_bucket.get(fb, 0) + cnt
+
+    # Feed high-performing radar-originated X posts back into source & category affinity.
+    avg_row = conn.execute(
+        """
+        SELECT AVG(engagement_score) AS avg_eng
+        FROM x_posts
+        WHERE posted_at >= ? AND engagement_score > 0
+        """,
+        (cutoff,),
+    ).fetchone()
+    avg_eng = float(avg_row["avg_eng"] or 0.0) if avg_row else 0.0
+    hit_threshold = max(10.0, avg_eng)
+
+    hit_rows = conn.execute(
+        """
+        SELECT a.source_id, s.category, COUNT(*) AS cnt
+        FROM x_posts x
+        JOIN articles a ON a.article_id = x.article_id
+        JOIN sources s ON s.source_id = a.source_id
+        WHERE x.origin = 'radar'
+          AND x.posted_at >= ?
+          AND x.engagement_score >= ?
+        GROUP BY a.source_id, s.category
+        """,
+        (cutoff, hit_threshold),
+    ).fetchall()
+    for row in hit_rows:
+        sid = str(row["source_id"])
+        cat = str(row["category"])
+        cnt = int(row["cnt"])
+        src_bucket = by_source.setdefault(sid, _empty_bucket())
+        src_bucket["x_hits"] += cnt
+        cat_bucket = by_category.setdefault(cat, _empty_bucket())
+        cat_bucket["x_hits"] += cnt
+
     return {"by_source": by_source, "by_category": by_category}
 
 

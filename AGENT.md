@@ -107,7 +107,8 @@ python3 -m venv .venv
 - **选条**：每轮最多选 20 条进入候选池。槽位 11 精准（exploit）: 7 跨界（explore）: 2 随机盲盒。软配额，宁缺毋滥，不互相填补。
 - **展示**：推送按槽位比例展示最炸裂的 **6～8** 条（如 8 条对应 4 精准 : 3 跨界 : 1 盲盒，`config.yaml` → `notifier.display_max`，默认 8）；其余高分条目留在同一 `radar.db` 的 scored 未推送池当备胎，**不**标 `pushed`。
 - **卡片与结构化输出**：对展示条目补全文摘要后，自动压成 hook（≤65 字）+ 切口一句，并生成 `form_blurb`；简报同时写入 `data/last_briefing.txt` 与 `data/last_briefing.json`。支持 `run.py --json`（以及 `--next-batch --json`）直接向 stdout 输出结构化 JSON 供 Bot 消费。
-- **反馈**：`.venv/bin/python3 feedback.py "#编号 用了|好|垃圾|展开|写|滚"`。`写` 等同 `用了`，`滚` 等同 `垃圾`。`用了` / `好` / `垃圾` 写入 `articles.feedback`，并滚动写入 `taste.md` 正反例（最多 15 条）。`展开` 只记反馈。`#编号 写` 时本 Bot 先标记 used，再根据原文快照写 2 条不同风格的 X 草稿（一版短平快锐评，一版深度线程开头）。
+- **反馈与动态品味**：`.venv/bin/python3 feedback.py "#编号 用了|好|垃圾|展开|写|滚|别推 [原因]"`。`写` 等同 `用了`，`滚` 等同 `垃圾`，`别推`（别名 `屏蔽`/`不感兴趣`/`mute`）记为 `muted` 并把原因写入 `taste.md` 的 `<!-- RADAR_RULES_START -->` 动态屏蔽区，下一轮 DeepSeek 打分直接生效。
+- **X 发帖回流与每日复盘**：每晚 22:30 由 Bot 采集用户近 72h 的 X 发帖与互动数据写入 `data/x-posts-sync.json`，执行 `.venv/bin/python3 x_sync.py data/x-posts-sync.json` 入库 `x_posts` 表（反哺 `ranker.py` 偏好权重），再执行 `.venv/bin/python3 daily_report.py --json` 汇总漏斗与战报，并从非雷达高互动自发帖自动提炼 `[偏好]` 规则写入 `taste.md`。
 - **换一批**：`.venv/bin/python3 run.py --next-batch`（可加 `--mock-llm`）从备胎池再吐最多 6 条同格式卡片，只把本批展示的标为 pushed。
 - **安全**：模型禁止发明 URL；打分无效 JSON 则该批保持 pending（fail closed）。推送 URL 必须按 `article_id` 从 SQLite 回填，库里没有就丢弃该条。
 
@@ -131,7 +132,9 @@ python3 -m venv .venv
 | --- | --- |
 | `换一批` | `.venv/bin/python3 run.py --next-batch`（需要 mock 时加 `--mock-llm`） |
 | `#108 写` | `.venv/bin/python3 feedback.py "#108 写"`（→ used），然后由本 Bot 写 2 条 X 草稿 |
+| `#108 别推 [原因]` | `.venv/bin/python3 feedback.py "#108 别推 原因"`（→ muted，写入 `taste.md` 动态屏蔽规则） |
 | `#108 滚` | `.venv/bin/python3 feedback.py "#108 滚"`（→ garbage） |
+| `今日复盘` | 同步 X 数据后执行 `.venv/bin/python3 x_sync.py data/x-posts-sync.json` 与 `.venv/bin/python3 daily_report.py --json` |
 
 旧命令 `#108 用了|好|垃圾|展开` 仍然有效。
 

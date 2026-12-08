@@ -36,6 +36,11 @@
 
 只根据 `article_id` 指认文章。不要输出 URL，不要改写链接。
 
+## 动态偏好与屏蔽规则（由反馈与复盘自动维护）
+
+<!-- RADAR_RULES_START -->
+<!-- RADAR_RULES_END -->
+
 ## 滚动样本（最多 15 条正反例）
 
 <!-- RADAR_EXAMPLES_START -->

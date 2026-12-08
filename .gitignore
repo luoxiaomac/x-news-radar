@@ -12,3 +12,4 @@ __pycache__/
 .python-version
 data/live-briefing.txt
 data/reddit-ingest-*.json
+data/x-posts-sync.json

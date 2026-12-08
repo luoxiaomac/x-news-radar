@@ -88,7 +88,9 @@ SQLite 库（WAL）会在首次成功运行 `run.py` 时由程序自己建。不
    - `换一批`：`.venv/bin/python3 run.py --next-batch`，从本库未推送的次高分备胎池再取最多 6 条；卡片发完后同样跟一张勾选表单。
    - `#编号 写`：`.venv/bin/python3 feedback.py "#编号 写"`（记为用了，并写入 `taste.md`），再根据原文快照写 2 条不同风格的 X 草稿（一版短平快锐评，一版深度线程开头）。用户要把正式成稿交给「主编」时，听用户的。
    - `#编号 展开`：`.venv/bin/python3 feedback.py "#编号 展开"`，调出库里的原文快照供阅读。
+   - `#编号 别推 [原因]`：`.venv/bin/python3 feedback.py "#编号 别推 原因"`，标记 `muted` 并将屏蔽规则写入 `taste.md`（下一轮 DeepSeek 打分生效）。
    - `#编号 滚`：`.venv/bin/python3 feedback.py "#编号 滚"`，标记噪音并留下负例。
+   - `今日复盘`（及每晚 22:30 例程）：采集用户近 72h X 发帖与互动数据写入 `data/x-posts-sync.json`，依次执行 `.venv/bin/python3 x_sync.py data/x-posts-sync.json` 与 `.venv/bin/python3 daily_report.py --json`，输出 1 屏每日运营复盘日报。
    - 旧口令 `#编号 用了|好|垃圾|展开` 仍然有效。
    - 用户要接入自己的 DeepSeek Key 时，按上面的 `~/.secrets/deepseek.env` 方法引导，不要在聊天里收明文 Key。
 

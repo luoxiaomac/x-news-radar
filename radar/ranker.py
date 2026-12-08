@@ -101,8 +101,12 @@ def effective_age_hours(
 def _bucket_affinity(bucket: dict[str, int] | None, *, prior: float) -> float:
     if not bucket:
         return 0.0
-    pos = 2.0 * bucket.get("used", 0) + 1.0 * bucket.get("good", 0)
-    neg = 2.0 * bucket.get("garbage", 0)
+    pos = (
+        4.0 * bucket.get("x_hits", 0)
+        + 2.0 * bucket.get("used", 0)
+        + 1.0 * bucket.get("good", 0)
+    )
+    neg = 3.0 * bucket.get("muted", 0) + 2.0 * bucket.get("garbage", 0)
     if pos == 0.0 and neg == 0.0:
         return 0.0
     return (pos - neg) / (pos + neg + prior)
@@ -114,11 +118,15 @@ def preference_multiplier(
     stats: dict[str, dict[str, dict[str, int]]] | None,
     *,
     max_boost: float = 0.15,
+    min_mult: float | None = None,
+    max_mult: float | None = None,
     source_prior: float = 5.0,
     category_prior: float = 8.0,
 ) -> float:
-    """Bounded Bayesian preference multiplier in [1 - max_boost, 1 + max_boost]."""
-    if not stats or max_boost <= 0:
+    """Bounded Bayesian preference multiplier (default [0.85, 1.15] or [min_mult, max_mult])."""
+    low = float(min_mult) if min_mult is not None else max(0.1, 1.0 - float(max_boost))
+    high = float(max_mult) if max_mult is not None else (1.0 + float(max_boost))
+    if not stats or (high <= 1.0 and low >= 1.0):
         return 1.0
     src_delta = _bucket_affinity(
         (stats.get("by_source") or {}).get(source_id), prior=source_prior
@@ -127,9 +135,10 @@ def preference_multiplier(
         (stats.get("by_category") or {}).get(category), prior=category_prior
     )
     blended = 0.7 * src_delta + 0.3 * cat_delta
-    mult = 1.0 + float(max_boost) * blended
-    low = max(0.1, 1.0 - float(max_boost))
-    high = 1.0 + float(max_boost)
+    if blended >= 0.0:
+        mult = 1.0 + (high - 1.0) * blended
+    else:
+        mult = 1.0 + (1.0 - low) * blended
     return max(low, min(high, mult))
 
 
@@ -176,6 +185,12 @@ def _as_candidate(
             str(row["category"]),
             pref_stats,
             max_boost=float(pref_cfg.get("max_boost", 0.15)),
+            min_mult=(
+                float(pref_cfg["min_mult"]) if pref_cfg.get("min_mult") is not None else None
+            ),
+            max_mult=(
+                float(pref_cfg["max_mult"]) if pref_cfg.get("max_mult") is not None else None
+            ),
         )
     else:
         pref_mult = 1.0

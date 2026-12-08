@@ -36,6 +36,7 @@ FEEDBACK_MAP = {
     "好": "good",
     "垃圾": "garbage",
     "展开": "expand",
+    "别推": "muted",
 }
 
 

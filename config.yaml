@@ -47,7 +47,8 @@ ranker:
     default: evergreen   # 信源没写 freshness 时用这档
   preference:
     enabled: true
-    max_boost: 0.15      # 偏好乘数范围 [0.85, 1.15]，避免过度收窄视野
+    min_mult: 0.80       # 强屏蔽/垃圾反馈最多降权到 0.80
+    max_mult: 1.25       # 点选 + X 高互动表现反哺最多加权到 1.25
     window_days: 90
   slots:
     exploit: 11
@@ -56,6 +57,7 @@ ranker:
 
 feedback:
   taste_max_examples: 15
+  max_dynamic_rules: 8   # taste.md 动态规则每类（偏好/屏蔽）最多保留条数
 
 summarizer:
   min_content_chars: 800
