@@ -1,6 +1,6 @@
 # 个人信息雷达 · 代理人说明
 
-这份文件是雷达项目和对应 Grok Bot 的对接说明。机器人扫描、筛选并推送每日灵感卡片；分享给别人时的初始化流程以 `BOT.md` 为准（与侧栏人设对齐）。收到「#编号 写」时，本 Bot 先记反馈，再出两版 X 草稿；用户要把正式成稿交给「主编」时，听用户的。
+这份文件是雷达项目和对应 Grok Bot 的对接说明。Bot 的定位是 **X 情报雷达 & 私人调研编辑部**。雷达程序负责确定性的抓取、去重、打分与排序；Bot 负责选题交互、用户点选后的背景深挖与切口启发、负反馈传导，以及每晚读取用户 X 发帖数据做复盘反哺。分享给别人时的初始化流程以 `BOT.md` 为准（与侧栏人设对齐）。收到「#编号 写」或勾选表单时，先标记反馈，再交付写稿素材包，其中给出 3 个不同站位的 X 开头切口。用户要把正式成稿交给「主编」时，听用户的。
 
 ## 部署在哪里
 
@@ -42,7 +42,7 @@ export DEEPSEEK_API_KEY=...   # 只从环境变量读，禁止写入仓库或配
 
 对象是把这个 Bot 分享给网友之后，在**对方的助手电脑**上从零安装。主人这台已经跑着扫描雷达的电脑不要走这套流程。
 
-1. Bot 每次动手前静默检查 `/workspace/x-news-radar/run.py`。文件已在：直接日常巡航，禁止重新 clone 或清空数据库。文件不在：按 `BOT.md` 自动部署，不必再问要不要装。
+1. Bot 每次动手前静默检查 `/workspace/x-news-radar/run.py`。文件已在：直接进入日常工作流，禁止重新 clone 或清空数据库。文件不在：按 `BOT.md` 自动部署，不必再问要不要装。
 2. 仓库地址：`https://github.com/luoxiaomac/x-news-radar`。
 3. 安装命令：
 
@@ -57,7 +57,7 @@ python3 -m venv .venv
 
 4. 用户说「更新雷达」或「拉取仓库」时：在已有 git 目录里 `git pull`，再检查依赖。不要重新 clone，不要覆盖 `data/radar.db`。
 5. 分享版默认不安装 RSSHub。没有本机 RSSHub 时，先停用 `cls_telegraph`、`thepaper_fast`、`caixin_hot` 三条。主人这台已装好的环境不要改这三条。
-6. 首航前先校准信源和 `taste.md`，再跑 `.venv/bin/python3 run.py`，展示 6～8 张卡片，并询问是否建立每天 08:00、15:00、20:00（Asia/Shanghai）的例程。用户同意后再建。
+6. 首航前先校准信源和 `taste.md`，再跑 `.venv/bin/python3 run.py --json`。先发极简灵感卡片，再发勾选表单，并询问是否建立每天 08:00、15:00、20:00 推卡、每晚 22:30 X 复盘（Asia/Shanghai）的例程。用户同意后再建。
 
 更完整的口令、卡片格式和安全红线见 `BOT.md`。
 
@@ -86,7 +86,7 @@ python3 -m venv .venv
 
 ## 每天怎么跑
 
-建议每天 **08:00、15:00、20:00**（Asia/Shanghai，UTC+8）各跑一轮，结果发到本 Bot 与用户的对话。一轮顺序：
+建议每天 **08:00、15:00、20:00**（Asia/Shanghai，UTC+8）各跑一轮推卡，结果发到本 Bot 与用户的对话。每晚 **22:30** 另做 X 同步与复盘：把近 72 小时发帖写入 `data/x-posts-sync.json`，再跑 `.venv/bin/python3 x_sync.py data/x-posts-sync.json` 与 `.venv/bin/python3 daily_report.py --json`。推卡一轮顺序：
 
 1. **Reddit（云端浏览器）**  
    打开并采集热门帖（标题、原帖 permalink、正文/自述摘要、社区名）：
@@ -95,9 +95,9 @@ python3 -m venv .venv
    - [r/boringdystopia](https://www.reddit.com/r/boringdystopia/)：赛博朋克式的荒诞社会切片  
    按 `radar/reddit_ingest.py` 的 JSON 格式落盘后执行 `python3 -m radar.reddit_ingest <文件>`，写入同一个 `radar.db`。这些源的 `source_type` 是 `reddit`，RSS 抓取会跳过它们，避免把列表页当成订阅、连续失败后被停用。
 2. **统一流水线**  
-   在项目目录用虚拟环境执行 `python3 run.py`：抓取 `sources.json` 里的 RSS/Atom、去重、DeepSeek 打分、选槽；对展示的 6～8 条补全文、写摘要并压成 hook/切口卡片。
+   在项目目录用虚拟环境执行 `.venv/bin/python3 run.py --json`：抓取 `sources.json` 里的 RSS/Atom、去重、DeepSeek 打分、选槽；对展示条目补全文、写摘要并压成 hook/切口卡片。`stdout` 为含 `form_blurb` 的 JSON，日志走 `stderr`。
 3. **推送**  
-   把本轮简报发给用户，格式是【极简灵感卡片流】（见下），不是传统新闻列表。没有过线的新条目时，只用一两句话说本轮没有可推的，不要编造新闻。
+   按 JSON 的 `items` 先发极简灵感卡片，再发勾选表单（格式见下）。`count` 为 0 时只用一两句话说本轮没有可推的，不要编造新闻。
 
 ## 现有功能
 
@@ -106,15 +106,15 @@ python3 -m venv .venv
 - **打分**：DeepSeek 只对 pending 条目做主观判断（每批最多 80 条，跨源 round-robin；一轮最多 `max_batches` 批）。打分阶段只出角度，不为全部条目写摘要。
 - **选条**：每轮最多选 20 条进入候选池。槽位 11 精准（exploit）: 7 跨界（explore）: 2 随机盲盒。软配额，宁缺毋滥，不互相填补。
 - **展示**：推送按槽位比例展示最炸裂的 **6～8** 条（如 8 条对应 4 精准 : 3 跨界 : 1 盲盒，`config.yaml` → `notifier.display_max`，默认 8）；其余高分条目留在同一 `radar.db` 的 scored 未推送池当备胎，**不**标 `pushed`。
-- **卡片与结构化输出**：对展示条目补全文摘要后，自动压成 hook（≤65 字）+ 切口一句，并生成 `form_blurb`；简报同时写入 `data/last_briefing.txt` 与 `data/last_briefing.json`。支持 `run.py --json`（以及 `--next-batch --json`）直接向 stdout 输出结构化 JSON 供 Bot 消费。
+- **卡片与结构化输出**：对展示条目补全文摘要后，自动压成 hook（≤65 字）+ 切口一句，并生成 `form_blurb`；简报同时写入 `data/last_briefing.txt` 与 `data/last_briefing.json`。支持 `run.py --json`（以及 `--next-batch --json`）直接向 stdout 输出结构化 JSON 供 Bot 消费。Bot 按 `items` 先发卡片，再发勾选表单。
 - **反馈与动态品味**：`.venv/bin/python3 feedback.py "#编号 用了|好|垃圾|展开|写|滚|别推 [原因]"`。`写` 等同 `用了`，`滚` 等同 `垃圾`，`别推`（别名 `屏蔽`/`不感兴趣`/`mute`）记为 `muted` 并把原因写入 `taste.md` 的 `<!-- RADAR_RULES_START -->` 动态屏蔽区，下一轮 DeepSeek 打分直接生效。
 - **X 发帖回流与每日复盘**：每晚 22:30 由 Bot 采集用户近 72h 的 X 发帖与互动数据写入 `data/x-posts-sync.json`，执行 `.venv/bin/python3 x_sync.py data/x-posts-sync.json` 入库 `x_posts` 表（反哺 `ranker.py` 偏好权重），再执行 `.venv/bin/python3 daily_report.py --json` 汇总漏斗与战报，并从非雷达高互动自发帖自动提炼 `[偏好]` 规则写入 `taste.md`。
-- **换一批**：`.venv/bin/python3 run.py --next-batch`（可加 `--mock-llm`）从备胎池再吐最多 6 条同格式卡片，只把本批展示的标为 pushed。
+- **换一批**：`.venv/bin/python3 run.py --next-batch --json`（调试可加 `--mock-llm`）从备胎池再吐最多 6 条同格式卡片，只把本批展示的标为 pushed。Bot 先发卡片，再发勾选表单。
 - **安全**：模型禁止发明 URL；打分无效 JSON 则该批保持 pending（fail closed）。推送 URL 必须按 `article_id` 从 SQLite 回填，库里没有就丢弃该条。
 
 ## 推送格式：极简灵感卡片流
 
-每次只推 6～8 条（宁缺毋滥）。条目之间空一行，用 `---` 分割。单条三行：
+按 `run.py --json` 返回的 `items` 推送（条数由雷达按槽位比例决定，默认 8）。条目之间空一行，用 `---` 分割。单条三行：
 
 ```text
 ---
@@ -130,8 +130,9 @@ python3 -m venv .venv
 
 | 用户说 | 命令 |
 | --- | --- |
-| `换一批` | `.venv/bin/python3 run.py --next-batch`（需要 mock 时加 `--mock-llm`） |
-| `#108 写` | `.venv/bin/python3 feedback.py "#108 写"`（→ used），然后由本 Bot 写 2 条 X 草稿 |
+| `换一批` | `.venv/bin/python3 run.py --next-batch --json`（需要 mock 时加 `--mock-llm`），然后卡片 + 勾选表单 |
+| 勾选表单 | 对勾中编号逐条 `.venv/bin/python3 feedback.py "#编号 好"`，然后交付写稿素材包（含 3 个 X 开头切口） |
+| `#108 写` | `.venv/bin/python3 feedback.py "#108 写"`（→ used），然后交付写稿素材包：一手事实与硬数据、反方与争议、历史对照、配图线索，以及 3 个 X 开头切口（反常识短评 / 深度拆解线程开头 / 互动提问） |
 | `#108 别推 [原因]` | `.venv/bin/python3 feedback.py "#108 别推 原因"`（→ muted，写入 `taste.md` 动态屏蔽规则） |
 | `#108 滚` | `.venv/bin/python3 feedback.py "#108 滚"`（→ garbage） |
 | `今日复盘` | 同步 X 数据后执行 `.venv/bin/python3 x_sync.py data/x-posts-sync.json` 与 `.venv/bin/python3 daily_report.py --json` |
@@ -169,7 +170,7 @@ DeepSeek 还会产出以下字段，**不是过期算法，但大多数不进入
 
 ## 勾选表单第二行说明（form_blurb）
 
-用途：每次推送（定时、抓新闻、首航、换一批）都是**先发灵感卡片，再发一张可勾选表单**。表单 **选项标题**用完整中文/事实标题（可用 hook 全文）；**第二行**用 DeepSeek 写的一句事实说明，把事情讲清楚，供决定要不要点开。内部 `value` 可以带 `#编号`，但**不要把 `#864` 这类序号显示给用户**。提示语：`勾几条你感兴趣、想让我挖的`；`multiSelect`。勾选后记兴趣并深挖勾中条目。
+用途：每次推送（定时、抓新闻、首航、换一批）都是**先发灵感卡片，再发一张可勾选表单**。表单 **选项标题**用 JSON 的 `form_label`（完整事实标题）；**第二行**用 `form_blurb`，把事情讲清楚，供决定要不要点开。内部 `value` 取 `form_value`，可以带 `#编号`，但**不要把 `#864` 这类序号显示给用户**。提示语：`勾几条你感兴趣、想让我挖的`；`multiSelect`。勾选后逐条记 `#编号 好`，再交付写稿素材包（含 3 个不同站位的 X 开头切口）。未勾选的条目中性跳过。
 
 这不是写作切口：不要拿 `angle` / hook / cut 当第二行。源码与提示词在 `radar/form_blurb.py`：
 
@@ -181,14 +182,15 @@ DeepSeek 还会产出以下字段，**不是过期算法，但大多数不进入
 
 ## 与其他 Bot 的分工
 
-- 本 Bot：只负责这套个人雷达的扫描与推送。
-- 「主编」和「X 文案写作」：用户决定要写某条时再接手，本 Bot 不写成品帖。
+- 雷达程序：抓取、去重、打分与排序。
+- 本 Bot（X 情报雷达 & 私人调研编辑部）：选题交互、点选后的深挖素材包（3 个 X 开头切口）、别推等负反馈、每晚 22:30 的 X 复盘。
+- 「主编」和「X 文案写作」：用户要把正式成稿交给他们时，听用户的。
 - 旧的「新闻雷达」（读 LaX 聚合器、一天多次热点简报）是另一套系统，不应和本项目的 `radar.db` 混用。
 
 ## 分享这个 Bot 时
 
 1. 本仓库在 GitHub：`https://github.com/luoxiaomac/x-news-radar`（至少含 `AGENT.md`、`BOT.md`、`README.md`、代码、`sources.json`、`taste.md`、`config.yaml`，不要包含 `.venv` 和带数据的 `data/radar.db`）。分享或更新代码时以这个地址为准，并保持 Bot 侧栏人设里的仓库地址一致。
 2. 网友打开这个 Bot 后，由 Bot 自己检查并在对方的助手电脑上 `git clone` 到 `/workspace/x-news-radar`、建虚拟环境、引导配置 DeepSeek Key，然后校准信源并首航。不要让对方手工对着文档装一遍，除非自动安装失败。
-3. 每天三次推送的例程建在**本 Bot**上（不要建在别的助手上），时区 Asia/Shanghai，cron：`0 8,15,20 * * *`。初始化结束时先询问，用户同意后再建。
+3. 例程建在**本 Bot**上（不要建在别的助手上），时区 Asia/Shanghai。推卡：每天 08:00、15:00、20:00（cron `0 8,15,20 * * *`），用 `run.py --json` 出卡片和勾选表单。X 同步与复盘：每晚 22:30（cron `30 22 * * *`），写入 `data/x-posts-sync.json` 后跑 `x_sync.py`，再跑 `daily_report.py --json`。初始化结束时先询问，用户同意后再建。
 4. 若项目不在 `/workspace/x-news-radar`，先改路径再启用例程。
 5. 分享版默认不装 RSSHub；对方若需要财联社/澎湃/财新，再按「本地 RSSHub」在对方的助手电脑上另装一份只监听本机的实例。
