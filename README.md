@@ -98,7 +98,7 @@ python3 x_sync.py data/x-posts-sync.json
 python3 daily_report.py --json
 ```
 
-`用了` / `好` / `垃圾` / `别推` 写入 `articles.feedback`，并滚动写入 `taste.md` 正反例（最多 15 条）；`别推`（别名 `屏蔽` / `不感兴趣` / `mute`）额外把原因写入 `taste.md` 的「动态偏好与屏蔽规则」区块，直接影响下一轮 DeepSeek 打分。`展开` 只记反馈、不加分、不写入样本。`#编号 写` 后的两条 X 草稿由对话侧助手生成，本仓库只负责可靠标记 used。
+`用了` / `好` / `垃圾` / `别推` 写入 `articles.feedback`，并滚动写入 `taste.md` 正反例（最多 15 条）；`别推`（别名 `屏蔽` / `不感兴趣` / `mute`）额外把原因写入 `taste.md` 的「动态偏好与屏蔽规则」区块，直接影响下一轮 DeepSeek 打分。`展开` 只记反馈、不加分、不写入样本。`#编号 写` 只把该条标为 used。写稿素材包（含 3 个 X 开头切口）由对话侧 Bot 按 `BOT.md` 交付，本仓库不生成成稿。
 
 ## 排序公式
 
