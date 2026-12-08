@@ -13,6 +13,7 @@ deepseek:
 fetch:
   timeout_seconds: 10
   max_consecutive_failures: 5
+  max_workers: 8
   user_agent: "x-news-radar/0.1 (+personal-research; feed-reader)"
   max_entries_per_source: 80
 
@@ -38,10 +39,16 @@ ranker:
     news:
       hours_offset: 24
       recency_exp: 1.6
+      max_age_days: 7
     evergreen:
       hours_offset: 168
       recency_exp: 0.35
+      max_age_days: 30
     default: evergreen   # 信源没写 freshness 时用这档
+  preference:
+    enabled: true
+    max_boost: 0.15      # 偏好乘数范围 [0.85, 1.15]，避免过度收窄视野
+    window_days: 90
   slots:
     exploit: 11
     explore: 7

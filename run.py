@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
 from pathlib import Path
@@ -14,7 +15,8 @@ from radar.cards import generate_card_fields
 from radar.db import connect, insert_article, sync_sources
 from radar.dedup import soft_dedup, url_hash
 from radar.fetcher import fetch_all
-from radar.notifier import notify, pick_for_display
+from radar.form_blurb import generate_form_blurbs
+from radar.notifier import build_briefing_payload, notify, pick_for_display
 from radar.ranker import select
 from radar.summarizer import enrich_and_summarize
 
@@ -76,8 +78,11 @@ def seed_mock_articles(conn) -> int:
 
 
 def _prepare_display(conn, selected, *, mock_llm: bool, cfg: dict, display_max: int):
-    """Summarize + card only the items that will be shown; leave the rest unmarked."""
-    to_show = pick_for_display(selected, display_max=display_max)
+    """Summarize + card + form_blurb only the items that will be shown; leave the rest unmarked."""
+    slot_weights = (cfg.get("ranker") or {}).get("slots")
+    to_show = pick_for_display(
+        selected, display_max=display_max, slot_weights=slot_weights
+    )
     print(
         f"[display] showing={len(to_show)} "
         f"backup_pool={max(0, len(selected) - len(to_show))} "
@@ -94,6 +99,11 @@ def _prepare_display(conn, selected, *, mock_llm: bool, cfg: dict, display_max: 
             f"[cards] done carded={card_stats['carded']} "
             f"fallback={card_stats['fallback']}"
         )
+        blurb_stats = generate_form_blurbs(conn, to_show, mock=mock_llm, cfg=cfg)
+        print(
+            f"[form_blurb] done blurbed={blurb_stats['blurbed']} "
+            f"fallback={blurb_stats['fallback']}"
+        )
     return to_show
 
 
@@ -104,6 +114,7 @@ def run(
     skip_fetch: bool = False,
     db_path: str | None = None,
     next_batch: bool = False,
+    json_output: bool = False,
 ) -> str:
     cfg = load_config()
     conn = connect(db_path)
@@ -111,53 +122,66 @@ def run(
     display_max = int(notifier_cfg.get("display_max", 8))
     next_batch_size = int(notifier_cfg.get("next_batch_size", 6))
 
-    if next_batch:
-        # 换一批：不再抓取/打分，只从已 scored 未推送池里再吐一批卡片。
-        print("[next-batch] skip fetch/analyze; drawing from unpublished scored pool")
-        selected = select(conn, cfg)
-        to_show = _prepare_display(
-            conn,
-            selected,
-            mock_llm=mock_llm,
-            cfg=cfg,
-            display_max=next_batch_size,
-        )
-        return notify(conn, to_show, cfg)
+    log_ctx = contextlib.redirect_stdout(sys.stderr) if json_output else contextlib.nullcontext()
+    with log_ctx:
+        if next_batch:
+            # 换一批：不再抓取/打分，只从已 scored 未推送池里再吐一批卡片。
+            print("[next-batch] skip fetch/analyze; drawing from unpublished scored pool")
+            selected = select(conn, cfg)
+            to_show = _prepare_display(
+                conn,
+                selected,
+                mock_llm=mock_llm,
+                cfg=cfg,
+                display_max=next_batch_size,
+            )
+            briefing = notify(conn, to_show, cfg)
+            payload = build_briefing_payload(conn, to_show) if json_output else None
+        else:
+            n_sources = sync_sources(conn)
+            print(
+                f"[init] sources synced={n_sources} "
+                f"db={cfg['db_path'] if db_path is None else db_path}"
+            )
 
-    n_sources = sync_sources(conn)
-    print(f"[init] sources synced={n_sources} db={cfg['db_path'] if db_path is None else db_path}")
+            if seed_fixtures:
+                seed_mock_articles(conn)
 
-    if seed_fixtures:
-        seed_mock_articles(conn)
+            if not skip_fetch:
+                stats = fetch_all(conn, cfg)
+                print(
+                    f"[fetch] done inserted={stats['inserted']} "
+                    f"ok={stats['ok']} failures={stats['failures']}"
+                )
+            else:
+                print("[fetch] skipped")
 
-    if not skip_fetch:
-        stats = fetch_all(conn, cfg)
-        print(
-            f"[fetch] done inserted={stats['inserted']} "
-            f"ok={stats['ok']} failures={stats['failures']}"
-        )
-    else:
-        print("[fetch] skipped")
+            dropped = soft_dedup(conn, cfg)
+            print(f"[dedup] soft-dropped={dropped}")
 
-    dropped = soft_dedup(conn, cfg)
-    print(f"[dedup] soft-dropped={dropped}")
+            analyzed = analyze_pending(conn, mock=mock_llm, cfg=cfg)
+            print(
+                f"[analyze] done batches={analyzed.get('batches', 1)} "
+                f"scored={analyzed['scored']} "
+                f"dropped={analyzed['dropped']} unchanged={analyzed['unchanged']}"
+            )
 
-    analyzed = analyze_pending(conn, mock=mock_llm, cfg=cfg)
-    print(
-        f"[analyze] done batches={analyzed.get('batches', 1)} "
-        f"scored={analyzed['scored']} "
-        f"dropped={analyzed['dropped']} unchanged={analyzed['unchanged']}"
-    )
+            selected = select(conn, cfg)
+            to_show = _prepare_display(
+                conn,
+                selected,
+                mock_llm=mock_llm,
+                cfg=cfg,
+                display_max=display_max,
+            )
+            briefing = notify(conn, to_show, cfg)
+            payload = build_briefing_payload(conn, to_show) if json_output else None
 
-    selected = select(conn, cfg)
-    to_show = _prepare_display(
-        conn,
-        selected,
-        mock_llm=mock_llm,
-        cfg=cfg,
-        display_max=display_max,
-    )
-    return notify(conn, to_show, cfg)
+    if json_output and payload is not None:
+        rendered = json.dumps(payload, ensure_ascii=False, indent=2)
+        print(rendered)
+        return rendered
+    return briefing
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -182,6 +206,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help='换一批: emit next unpublished cards from the backup pool',
     )
+    parser.add_argument(
+        "--json",
+        dest="json_output",
+        action="store_true",
+        help="Print structured JSON (cards + form_blurb) to stdout; logs go to stderr",
+    )
     parser.add_argument("--db", dest="db_path", default=None, help="Override SQLite path")
     args = parser.parse_args(argv)
     run(
@@ -190,6 +220,7 @@ def main(argv: list[str] | None = None) -> int:
         skip_fetch=args.skip_fetch,
         db_path=args.db_path,
         next_batch=args.next_batch,
+        json_output=args.json_output,
     )
     return 0
 

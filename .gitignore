@@ -3,6 +3,7 @@ data/*.db-wal
 data/*.db-shm
 data/briefings/
 data/last_briefing.txt
+data/last_briefing.json
 __pycache__/
 *.py[cod]
 .venv/

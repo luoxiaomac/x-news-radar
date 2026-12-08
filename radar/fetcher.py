@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from html import unescape
@@ -70,6 +71,46 @@ def _entry_published(entry: dict) -> str | None:
     return None
 
 
+def _download_feed_entries(
+    feed_url: str,
+    *,
+    timeout: int,
+    user_agent: str,
+    max_entries: int,
+) -> list[dict[str, str | None]]:
+    """Fetch and parse a single RSS/Atom feed without touching SQLite."""
+    response = requests.get(
+        feed_url,
+        timeout=timeout,
+        headers={
+            "User-Agent": user_agent,
+            "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
+        },
+    )
+    response.raise_for_status()
+    parsed = feedparser.parse(response.content)
+    if getattr(parsed, "bozo", False) and not parsed.entries:
+        exc = getattr(parsed, "bozo_exception", None)
+        raise RuntimeError(f"feed parse failed: {exc}")
+
+    records: list[dict[str, str | None]] = []
+    for entry in parsed.entries[:max_entries]:
+        url = _entry_url(entry)
+        title = " ".join((entry.get("title") or "").split())
+        if not url or not title:
+            continue
+        records.append(
+            {
+                "original_url": clean_url(url) or url,
+                "url_hash": url_hash(url),
+                "title": title,
+                "content_snapshot": snapshot_text(_entry_content(entry)),
+                "published_at": _entry_published(entry),
+            }
+        )
+    return records
+
+
 def fetch_source(
     conn: sqlite3.Connection,
     source: sqlite3.Row,
@@ -78,33 +119,22 @@ def fetch_source(
     user_agent: str,
     max_entries: int,
 ) -> int:
-    response = requests.get(
+    records = _download_feed_entries(
         source["feed_url"],
         timeout=timeout,
-        headers={"User-Agent": user_agent, "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*"},
+        user_agent=user_agent,
+        max_entries=max_entries,
     )
-    response.raise_for_status()
-    parsed = feedparser.parse(response.content)
-    if getattr(parsed, "bozo", False) and not parsed.entries:
-        exc = getattr(parsed, "bozo_exception", None)
-        raise RuntimeError(f"feed parse failed: {exc}")
-
     inserted = 0
-    for entry in parsed.entries[:max_entries]:
-        url = _entry_url(entry)
-        title = " ".join((entry.get("title") or "").split())
-        if not url or not title:
-            continue
-        digest = url_hash(url)
-        snapshot = snapshot_text(_entry_content(entry))
+    for rec in records:
         article_id = insert_article(
             conn,
             source_id=source["source_id"],
-            original_url=clean_url(url) or url,
-            url_hash=digest,
-            title=title,
-            content_snapshot=snapshot,
-            published_at=_entry_published(entry),
+            original_url=str(rec["original_url"]),
+            url_hash=str(rec["url_hash"]),
+            title=str(rec["title"]),
+            content_snapshot=str(rec["content_snapshot"] or ""),
+            published_at=rec["published_at"],
         )
         if article_id is not None:
             inserted += 1
@@ -113,36 +143,87 @@ def fetch_source(
 
 def fetch_all(conn: sqlite3.Connection, cfg: dict | None = None) -> dict[str, int]:
     cfg = cfg or load_config()
-    timeout = int(cfg["fetch"]["timeout_seconds"])
-    max_fail = int(cfg["fetch"]["max_consecutive_failures"])
-    user_agent = str(cfg["fetch"]["user_agent"])
-    max_entries = int(cfg["fetch"]["max_entries_per_source"])
+    fetch_cfg = cfg["fetch"]
+    timeout = int(fetch_cfg["timeout_seconds"])
+    max_fail = int(fetch_cfg["max_consecutive_failures"])
+    user_agent = str(fetch_cfg["user_agent"])
+    max_entries = int(fetch_cfg["max_entries_per_source"])
+    max_workers = max(1, int(fetch_cfg.get("max_workers", 8)))
 
     inserted = 0
     failures = 0
     ok = 0
     skipped = 0
+    fetchable: list[sqlite3.Row] = []
     for source in enabled_sources(conn):
         if str(source["source_type"] or "").strip().lower() == "reddit":
             skipped += 1
             print(f"[fetch] {source['source_id']}: skipped (reddit)")
             continue
-        try:
-            n = fetch_source(
-                conn,
-                source,
-                timeout=timeout,
-                user_agent=user_agent,
-                max_entries=max_entries,
-            )
-            mark_fetch_success(conn, source["source_id"])
-            inserted += n
-            ok += 1
-            print(f"[fetch] {source['source_id']}: +{n}")
-        except Exception as exc:  # noqa: BLE001 — per-source isolation
-            mark_fetch_failure(conn, source["source_id"], max_failures=max_fail)
+        fetchable.append(source)
+
+    if not fetchable:
+        return {"inserted": 0, "ok": 0, "failures": 0, "skipped": skipped}
+
+    results: dict[str, tuple[list[dict[str, str | None]] | None, Exception | None]] = {}
+    if max_workers == 1 or len(fetchable) == 1:
+        for source in fetchable:
+            sid = str(source["source_id"])
+            try:
+                recs = _download_feed_entries(
+                    source["feed_url"],
+                    timeout=timeout,
+                    user_agent=user_agent,
+                    max_entries=max_entries,
+                )
+                results[sid] = (recs, None)
+            except Exception as exc:  # noqa: BLE001 — per-source isolation
+                results[sid] = (None, exc)
+    else:
+        with ThreadPoolExecutor(max_workers=min(max_workers, len(fetchable))) as pool:
+            future_map = {
+                pool.submit(
+                    _download_feed_entries,
+                    source["feed_url"],
+                    timeout=timeout,
+                    user_agent=user_agent,
+                    max_entries=max_entries,
+                ): str(source["source_id"])
+                for source in fetchable
+            }
+            for fut in as_completed(future_map):
+                sid = future_map[fut]
+                try:
+                    results[sid] = (fut.result(), None)
+                except Exception as exc:  # noqa: BLE001 — per-source isolation
+                    results[sid] = (None, exc)
+
+    # Persist on the main thread in deterministic source order (SQLite thread-safety).
+    for source in fetchable:
+        sid = str(source["source_id"])
+        recs, exc = results[sid]
+        if exc is not None:
+            mark_fetch_failure(conn, sid, max_failures=max_fail)
             failures += 1
-            print(f"[fetch] {source['source_id']}: FAIL {exc.__class__.__name__}: {exc}")
+            print(f"[fetch] {sid}: FAIL {exc.__class__.__name__}: {exc}")
+            continue
+        n = 0
+        for rec in recs or []:
+            article_id = insert_article(
+                conn,
+                source_id=sid,
+                original_url=str(rec["original_url"]),
+                url_hash=str(rec["url_hash"]),
+                title=str(rec["title"]),
+                content_snapshot=str(rec["content_snapshot"] or ""),
+                published_at=rec["published_at"],
+            )
+            if article_id is not None:
+                n += 1
+        mark_fetch_success(conn, sid)
+        inserted += n
+        ok += 1
+        print(f"[fetch] {sid}: +{n}")
     return {"inserted": inserted, "ok": ok, "failures": failures, "skipped": skipped}
 
 

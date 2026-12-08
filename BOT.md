@@ -63,7 +63,7 @@ SQLite 库（WAL）会在首次成功运行 `run.py` 时由程序自己建。不
 
 工作目录：`/workspace/x-news-radar`。一律用 `.venv/bin/python3`。
 
-1. 收到「抓新闻」或定时例程触发时：按需采集 Reddit，再执行 `.venv/bin/python3 run.py`。从本轮候选池（最多 20 条，槽位 11 精准 : 7 跨界 : 2 盲盒）里展示最值得看的 6～8 条，宁缺毋滥，不够不凑数。
+1. 收到「抓新闻」或定时例程触发时：按需采集 Reddit，再执行 `.venv/bin/python3 run.py --json`（stdout 直接返回包含卡片与 `form_blurb` 的结构化 JSON，同时写入 `data/last_briefing.json` 与 `data/last_briefing.txt`；也可继续用不带 `--json` 的文本输出）。从本轮候选池（最多 20 条，槽位 11 精准 : 7 跨界 : 2 盲盒）里按槽位比例展示最值得看的 6～8 条，宁缺毋滥，不够不凑数。
 2. **先发极简灵感卡片**（单条 hook 不超过 65 字，条目之间空一行，用 `---` 隔开）：
 
 ```text
@@ -80,7 +80,7 @@ SQLite 库（WAL）会在首次成功运行 `run.py` 时由程序自己建。不
    - 用问题卡片 / widget，`multiSelect: true`。
    - 提示语固定：`勾几条你感兴趣、想让我挖的`。
    - 每个选项：`label` = 完整事实标题（可用本条 hook 全文，**不要**带 `#864` 这类序号）；`description` = DeepSeek 事实说明 `form_blurb`（讲清楚内容，**不是**切口 / hook / angle）；`value` 内部可带 `#编号` 方便回填。
-   - 生成 `form_blurb`：对当轮展示条目调用 `radar.form_blurb.generate_form_blurbs`（或等价脚本），材料只用标题和摘要（可有正文快照）；一句一事，先写谁再写动作；不写评论、角度、比喻；保留区别性事实与关键数字；不要「文章以…为例」这类套话；尽量不超过 70 个汉字。失败时用摘要首句或标题回退，仍要出表单。
+   - 生成 `form_blurb`：`run.py` 在准备展示条目时已自动调用 `radar.form_blurb.generate_form_blurbs` 并将结果写入 `--json` 输出和 `data/last_briefing.json`（每条含 `form_label`、`form_blurb`、`form_value`）；如需单独重算也可直接调该函数。材料只用标题和摘要（可有正文快照）；一句一事，先写谁再写动作；不写评论、角度、比喻；保留区别性事实与关键数字；不要「文章以…为例」这类套话；尽量不超过 70 个汉字。失败时用摘要首句或标题回退，仍要出表单。
    - 用户勾选后：对勾中的编号执行反馈（至少记「好 / 感兴趣」并写入 `taste.md`），再按勾过的条目挖背景与相关稿，把结果回给用户；未勾的不要当负反馈硬写「垃圾」。
    - 用户也可以继续用文字口令，不必非勾表单。
 

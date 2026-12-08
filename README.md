@@ -52,6 +52,9 @@ export DEEPSEEK_API_KEY=...   # 真实打分才需要；切勿写入文件
 # 真实抓取 + DeepSeek
 python3 run.py
 
+# 结构化 JSON 输出（含卡片 + 勾选表单 form_blurb，日志走 stderr，适合 Bot 直接解析）
+python3 run.py --json
+
 # 不调 API：本地 mock 打分（可加 fixtures，跳过 RSS）
 python3 run.py --mock-llm --seed-fixtures --skip-fetch
 ```
@@ -95,12 +98,14 @@ python3 feedback.py "#104 展开"
 ## 排序公式
 
 ```text
-FinalScore = ai_base_score * (0.8 + 0.02 * health_score) / ((HoursSinceSeen + hours_offset) / hours_offset)^recency_exp
+FinalScore = ai_base_score * (0.8 + 0.02 * health_score) * preference_multiplier / ((EffectiveAgeHours + hours_offset) / hours_offset)^recency_exp
 ```
 
-时效衰减按信源的 `freshness` 分两档（`sources.json` 里标，`config.yaml` 的 `ranker.freshness` 配参数）：分母做了归一化，刚入库（0 小时）时两档都除以 1，起点相同。news 档 `hours_offset=24`、`recency_exp=1.6`，两三天后明显掉分；evergreen 档 `hours_offset=168`、`recency_exp=0.35`，一周尺度上只缓慢下降。信源没标 freshness 时走 `default`（evergreen）。
+- 时效年龄优先取 `published_at` 与 `first_seen_at` 中更早者（避免 RSS 吐陈年旧文拿到满分新鲜度），并按档设最大存活天数 TTL（`news` 7 天、`evergreen` 30 天，超龄自动过滤）。
+- 时效衰减按信源的 `freshness` 分两档（`sources.json` 里标，`config.yaml` 的 `ranker.freshness` 配参数）：分母做了归一化，刚入库（0 小时）时两档都除以 1，起点相同。news 档 `hours_offset=24`、`recency_exp=1.6`，两三天后明显掉分；evergreen 档 `hours_offset=168`、`recency_exp=0.35`，一周尺度上只缓慢下降。信源没标 freshness 时走 `default`（evergreen）。
+- 偏好乘数 `preference_multiplier`：根据近 90 天 SQLite 中的 `feedback`（`used` / `good` / `garbage`）按信源与分类做贝叶斯平滑，范围限定在 `[0.85, 1.15]`（冷启动为 `1.0`），轻度贴合用户习惯但不破坏探索多样性。
 
-槽位：exploit 11（`is_core` 且 >= 6.5）/ explore 7（非核心且 >= 6.5）/ random 2（剩余池 >= 6.0）。软配额，宁缺毋滥，不互相填补。
+槽位：候选池 exploit 11（`is_core` 且 >= 6.5）/ explore 7（非核心且 >= 6.5）/ random 2（剩余池 >= 6.0），软配额不互相填补；展示截断（默认 8 条 / 换一批 6 条）按槽位比例抽选（例如 8 条对应 4 精准 : 3 跨界 : 1 盲盒），再按总分降序输出。
 
 ## 去重
 

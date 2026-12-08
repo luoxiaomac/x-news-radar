@@ -101,12 +101,12 @@ python3 -m venv .venv
 
 ## 现有功能
 
-- **抓取**：按 `sources.json` 拉 RSS/Atom；单源超时 10 秒；连续失败 5 次会 `enabled=0`。
+- **抓取**：按 `sources.json` 并发拉 RSS/Atom（默认 `max_workers=8`）；单源超时 10 秒；连续失败 5 次自动 `enabled=0`（`sync_sources` 会保留熔断状态，仅在 `feed_url` 变更时重置）。
 - **去重**：URL 去掉跟踪参数后做 SHA256 硬去重；过去 48 小时标题 Jaccard > 0.65 软去重，标 `dropped`。
 - **打分**：DeepSeek 只对 pending 条目做主观判断（每批最多 80 条，跨源 round-robin；一轮最多 `max_batches` 批）。打分阶段只出角度，不为全部条目写摘要。
 - **选条**：每轮最多选 20 条进入候选池。槽位 11 精准（exploit）: 7 跨界（explore）: 2 随机盲盒。软配额，宁缺毋滥，不互相填补。
-- **展示**：推送只展示其中最炸裂的 **6～8** 条（`config.yaml` → `notifier.display_max`，默认 8）；其余高分条目留在同一 `radar.db` 的 scored 未推送池当备胎，**不**标 `pushed`。
-- **卡片**：对展示条目补全文摘要后，再压成 hook（≤65 字）+ 切口一句；简报按灵感卡片流输出。每轮卡片发完后必须再跟一张勾选表单；第二行说明另走 `form_blurb`（见下节），不要用切口顶替。
+- **展示**：推送按槽位比例展示最炸裂的 **6～8** 条（如 8 条对应 4 精准 : 3 跨界 : 1 盲盒，`config.yaml` → `notifier.display_max`，默认 8）；其余高分条目留在同一 `radar.db` 的 scored 未推送池当备胎，**不**标 `pushed`。
+- **卡片与结构化输出**：对展示条目补全文摘要后，自动压成 hook（≤65 字）+ 切口一句，并生成 `form_blurb`；简报同时写入 `data/last_briefing.txt` 与 `data/last_briefing.json`。支持 `run.py --json`（以及 `--next-batch --json`）直接向 stdout 输出结构化 JSON 供 Bot 消费。
 - **反馈**：`.venv/bin/python3 feedback.py "#编号 用了|好|垃圾|展开|写|滚"`。`写` 等同 `用了`，`滚` 等同 `垃圾`。`用了` / `好` / `垃圾` 写入 `articles.feedback`，并滚动写入 `taste.md` 正反例（最多 15 条）。`展开` 只记反馈。`#编号 写` 时本 Bot 先标记 used，再根据原文快照写 2 条不同风格的 X 草稿（一版短平快锐评，一版深度线程开头）。
 - **换一批**：`.venv/bin/python3 run.py --next-batch`（可加 `--mock-llm`）从备胎池再吐最多 6 条同格式卡片，只把本批展示的标为 pushed。
 - **安全**：模型禁止发明 URL；打分无效 JSON 则该批保持 pending（fail closed）。推送 URL 必须按 `article_id` 从 SQLite 回填，库里没有就丢弃该条。
@@ -140,10 +140,10 @@ python3 -m venv .venv
 现行公式（以 `config.yaml` 的 `ranker` 为准，不是过期遗留）：
 
 ```text
-FinalScore = ai_base_score * (0.8 + 0.02 * health_score) / ((HoursSinceSeen + hours_offset) / hours_offset)^recency_exp
+FinalScore = ai_base_score * (0.8 + 0.02 * health_score) * preference_multiplier / ((EffectiveAgeHours + hours_offset) / hours_offset)^recency_exp
 ```
 
-时效衰减按信源的 `freshness` 分两档（`sources.json` 里标，`config.yaml` 的 `ranker.freshness` 配参数）：分母做了归一化，刚入库（0 小时）时两档都除以 1，起点相同。news 档 `hours_offset=24`、`recency_exp=1.6`，两三天后明显掉分；evergreen 档 `hours_offset=168`、`recency_exp=0.35`，一周尺度上只缓慢下降。信源没标 freshness 时走 `default`（evergreen）。
+时效年龄优先取 `published_at` 与 `first_seen_at` 中更早者（并按档设最大存活天数 TTL：`news` 7 天、`evergreen` 30 天）。时效衰减按信源的 `freshness` 分两档（`sources.json` 里标，`config.yaml` 的 `ranker.freshness` 配参数）：分母做了归一化，刚入库（0 小时）时两档都除以 1，起点相同。news 档 `hours_offset=24`、`recency_exp=1.6`，两三天后明显掉分；evergreen 档 `hours_offset=168`、`recency_exp=0.35`，一周尺度上只缓慢下降。信源没标 freshness 时走 `default`（evergreen）。`preference_multiplier` 基于近 90 天 `articles.feedback` 做贝叶斯平滑（范围 `[0.85, 1.15]`，无反馈时为 `1.0`）。
 
 - `ai_base_score`：DeepSeek 综合分。主通道（exploit / explore）低于 **6.5** 不推；盲盒底线 **6.0**。
 - `health_score`：信源健康度（抓取成功加分、失败减分），会进入 FinalScore。

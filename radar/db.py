@@ -115,32 +115,55 @@ def sync_sources(conn: sqlite3.Connection, sources_path: Path | None = None) -> 
         if not feed_url:
             raise ValueError(f"source {source_id} missing url/feed_url")
         existing = conn.execute(
-            "SELECT source_id FROM sources WHERE source_id = ?", (source_id,)
+            "SELECT source_id, feed_url FROM sources WHERE source_id = ?", (source_id,)
         ).fetchone()
         is_core = 1 if source_is_core(item) else 0
         source_type = item.get("source_type")
         source_tier = item.get("source_tier")
         freshness = item.get("freshness")
         if existing:
-            conn.execute(
-                """
-                UPDATE sources
-                SET name = ?, feed_url = ?, category = ?, is_core = ?,
-                    source_type = ?, source_tier = ?, freshness = ?, notes = ?, enabled = 1
-                WHERE source_id = ?
-                """,
-                (
-                    item["name"],
-                    feed_url,
-                    item["category"],
-                    is_core,
-                    source_type,
-                    source_tier,
-                    freshness,
-                    item.get("notes"),
-                    source_id,
-                ),
-            )
+            url_changed = (existing["feed_url"] or "") != feed_url
+            if url_changed:
+                conn.execute(
+                    """
+                    UPDATE sources
+                    SET name = ?, feed_url = ?, category = ?, is_core = ?,
+                        source_type = ?, source_tier = ?, freshness = ?, notes = ?,
+                        enabled = 1, consecutive_failures = 0
+                    WHERE source_id = ?
+                    """,
+                    (
+                        item["name"],
+                        feed_url,
+                        item["category"],
+                        is_core,
+                        source_type,
+                        source_tier,
+                        freshness,
+                        item.get("notes"),
+                        source_id,
+                    ),
+                )
+            else:
+                conn.execute(
+                    """
+                    UPDATE sources
+                    SET name = ?, feed_url = ?, category = ?, is_core = ?,
+                        source_type = ?, source_tier = ?, freshness = ?, notes = ?
+                    WHERE source_id = ?
+                    """,
+                    (
+                        item["name"],
+                        feed_url,
+                        item["category"],
+                        is_core,
+                        source_type,
+                        source_tier,
+                        freshness,
+                        item.get("notes"),
+                        source_id,
+                    ),
+                )
         else:
             conn.execute(
                 """
@@ -463,6 +486,38 @@ def update_content_snapshot(
         (content_snapshot, article_id),
     )
     conn.commit()
+
+
+def feedback_stats(
+    conn: sqlite3.Connection, window_days: int = 90
+) -> dict[str, dict[str, dict[str, int]]]:
+    """Aggregate recent user feedback counts by source_id and category."""
+    cutoff = (datetime.now(UTC) - timedelta(days=max(1, int(window_days)))).replace(
+        microsecond=0
+    ).isoformat()
+    rows = conn.execute(
+        """
+        SELECT a.source_id, s.category, a.feedback, COUNT(*) AS cnt
+        FROM articles a
+        JOIN sources s ON s.source_id = a.source_id
+        WHERE a.feedback IN ('used', 'good', 'garbage')
+          AND (a.feedback_at IS NULL OR a.feedback_at >= ?)
+        GROUP BY a.source_id, s.category, a.feedback
+        """,
+        (cutoff,),
+    ).fetchall()
+    by_source: dict[str, dict[str, int]] = {}
+    by_category: dict[str, dict[str, int]] = {}
+    for row in rows:
+        sid = str(row["source_id"])
+        cat = str(row["category"])
+        fb = str(row["feedback"])
+        cnt = int(row["cnt"])
+        src_bucket = by_source.setdefault(sid, {"used": 0, "good": 0, "garbage": 0})
+        src_bucket[fb] = src_bucket.get(fb, 0) + cnt
+        cat_bucket = by_category.setdefault(cat, {"used": 0, "good": 0, "garbage": 0})
+        cat_bucket[fb] = cat_bucket.get(fb, 0) + cnt
+    return {"by_source": by_source, "by_category": by_category}
 
 
 def update_summary(conn: sqlite3.Connection, article_id: int, summary: str) -> None:

@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from radar import load_config
-from radar.db import rank_pool
+from radar.db import feedback_stats, rank_pool
 
 UTC = timezone.utc
 
@@ -45,17 +45,92 @@ def decay_params(ranker: dict[str, Any], freshness: str | None) -> tuple[float, 
     return float(offset), float(exp)
 
 
+def max_age_hours(ranker: dict[str, Any], freshness: str | None) -> float | None:
+    """Return max age in hours for a freshness tier, or None if unbounded."""
+    tier = resolve_freshness(ranker, freshness)
+    cfg_fresh = ranker.get("freshness") or {}
+    tier_cfg = cfg_fresh.get(tier) if isinstance(cfg_fresh.get(tier), dict) else {}
+    raw_days = tier_cfg.get("max_age_days")
+    if raw_days is None:
+        return None
+    days = float(raw_days)
+    if days <= 0:
+        return None
+    return days * 24.0
+
+
+def _parse_utc(ts: str | None) -> datetime | None:
+    if not ts:
+        return None
+    raw = str(ts).strip().replace("Z", "+00:00")
+    if not raw:
+        return None
+    try:
+        dt = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
+
+
 def hours_since_seen(first_seen_at: str, now: datetime | None = None) -> float:
     now = now or datetime.now(UTC)
-    raw = (first_seen_at or "").replace("Z", "+00:00")
-    try:
-        seen = datetime.fromisoformat(raw)
-    except ValueError:
+    seen = _parse_utc(first_seen_at)
+    if seen is None:
         return 0.0
-    if seen.tzinfo is None:
-        seen = seen.replace(tzinfo=UTC)
-    delta = (now - seen.astimezone(UTC)).total_seconds() / 3600.0
+    delta = (now - seen).total_seconds() / 3600.0
     return max(0.0, delta)
+
+
+def effective_age_hours(
+    published_at: str | None,
+    first_seen_at: str,
+    now: datetime | None = None,
+) -> float:
+    """Prefer published_at when present and not in the future; never younger than seen age."""
+    now = now or datetime.now(UTC)
+    seen_h = hours_since_seen(first_seen_at, now=now)
+    pub = _parse_utc(published_at)
+    if pub is None or pub > now:
+        return seen_h
+    pub_h = max(0.0, (now - pub).total_seconds() / 3600.0)
+    return max(seen_h, pub_h)
+
+
+def _bucket_affinity(bucket: dict[str, int] | None, *, prior: float) -> float:
+    if not bucket:
+        return 0.0
+    pos = 2.0 * bucket.get("used", 0) + 1.0 * bucket.get("good", 0)
+    neg = 2.0 * bucket.get("garbage", 0)
+    if pos == 0.0 and neg == 0.0:
+        return 0.0
+    return (pos - neg) / (pos + neg + prior)
+
+
+def preference_multiplier(
+    source_id: str,
+    category: str,
+    stats: dict[str, dict[str, dict[str, int]]] | None,
+    *,
+    max_boost: float = 0.15,
+    source_prior: float = 5.0,
+    category_prior: float = 8.0,
+) -> float:
+    """Bounded Bayesian preference multiplier in [1 - max_boost, 1 + max_boost]."""
+    if not stats or max_boost <= 0:
+        return 1.0
+    src_delta = _bucket_affinity(
+        (stats.get("by_source") or {}).get(source_id), prior=source_prior
+    )
+    cat_delta = _bucket_affinity(
+        (stats.get("by_category") or {}).get(category), prior=category_prior
+    )
+    blended = 0.7 * src_delta + 0.3 * cat_delta
+    mult = 1.0 + float(max_boost) * blended
+    low = max(0.1, 1.0 - float(max_boost))
+    high = 1.0 + float(max_boost)
+    return max(low, min(high, mult))
 
 
 def final_score(
@@ -81,20 +156,40 @@ def final_score(
     return numerator / denom
 
 
-def _as_candidate(row: sqlite3.Row, cfg: dict[str, Any], now: datetime) -> dict[str, Any]:
+def _as_candidate(
+    row: sqlite3.Row,
+    cfg: dict[str, Any],
+    now: datetime,
+    *,
+    pref_stats: dict[str, dict[str, dict[str, int]]] | None = None,
+) -> dict[str, Any]:
     ranker = cfg["ranker"]
-    hours = hours_since_seen(row["first_seen_at"], now=now)
+    published_at = row["published_at"] if "published_at" in row.keys() else None
+    hours = effective_age_hours(published_at, row["first_seen_at"], now=now)
     source_freshness = row["freshness"] if "freshness" in row.keys() else None
     freshness = resolve_freshness(ranker, source_freshness)
     hours_offset, recency_exp = decay_params(ranker, freshness)
-    score = final_score(
-        float(row["ai_base_score"]),
-        float(row["health_score"]),
-        hours,
-        health_base=float(ranker["health_base"]),
-        health_coef=float(ranker["health_coef"]),
-        hours_offset=hours_offset,
-        recency_exp=recency_exp,
+    pref_cfg = ranker.get("preference") or {}
+    if pref_cfg.get("enabled", True) and pref_stats:
+        pref_mult = preference_multiplier(
+            str(row["source_id"]),
+            str(row["category"]),
+            pref_stats,
+            max_boost=float(pref_cfg.get("max_boost", 0.15)),
+        )
+    else:
+        pref_mult = 1.0
+    score = (
+        final_score(
+            float(row["ai_base_score"]),
+            float(row["health_score"]),
+            hours,
+            health_base=float(ranker["health_base"]),
+            health_coef=float(ranker["health_coef"]),
+            hours_offset=hours_offset,
+            recency_exp=recency_exp,
+        )
+        * pref_mult
     )
     return {
         "article_id": int(row["article_id"]),
@@ -102,6 +197,7 @@ def _as_candidate(row: sqlite3.Row, cfg: dict[str, Any], now: datetime) -> dict[
         "ai_base_score": float(row["ai_base_score"]),
         "health_score": float(row["health_score"]),
         "hours_since_seen": hours,
+        "preference_multiplier": round(pref_mult, 4),
         "final_score": score,
         "title": row["title"],
         "angle": row["angle"],
@@ -185,7 +281,21 @@ def select(
     ranker = cfg["ranker"]
     now = now or datetime.now(UTC)
     pool = rank_pool(conn, min_score=0.0)
-    candidates = [_as_candidate(row, cfg, now) for row in pool]
+    pref_cfg = ranker.get("preference") or {}
+    pref_stats = (
+        feedback_stats(conn, window_days=int(pref_cfg.get("window_days", 90)))
+        if pref_cfg.get("enabled", True)
+        else None
+    )
+    candidates: list[dict[str, Any]] = []
+    stale_skipped = 0
+    for row in pool:
+        cand = _as_candidate(row, cfg, now, pref_stats=pref_stats)
+        limit_h = max_age_hours(ranker, cand["freshness"])
+        if limit_h is not None and cand["hours_since_seen"] > limit_h:
+            stale_skipped += 1
+            continue
+        candidates.append(cand)
     slots = ranker["slots"]
     selected = allocate_slots(
         candidates,
@@ -200,8 +310,10 @@ def select(
     counts = {"exploit": 0, "explore": 0, "random": 0}
     for item in selected:
         counts[item["slot"]] += 1
+    stale_note = f" stale_skipped={stale_skipped}" if stale_skipped else ""
     print(
         f"[rank] selected={len(selected)} "
         f"exploit={counts['exploit']} explore={counts['explore']} random={counts['random']}"
+        f"{stale_note}"
     )
     return selected
