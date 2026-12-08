@@ -106,7 +106,7 @@
     "feed_url": "https://www.atlasobscura.com/feeds/latest",
     "category": "oddities",
     "source_type": "rss",
-    "source_tier": "A",
+    "source_tier": "B",
     "freshness": "evergreen"
   },
   {
@@ -146,7 +146,7 @@
     "feed_url": "https://www.smithsonianmag.com/rss/smart-news/",
     "category": "oddities",
     "source_type": "rss",
-    "source_tier": "A",
+    "source_tier": "B",
     "freshness": "evergreen"
   },
   {
@@ -320,6 +320,26 @@
     "freshness": "news"
   },
   {
+    "source_id": "guardian_world",
+    "name": "The Guardian World 卫报国际 (直连)",
+    "url": "https://www.theguardian.com/world/rss",
+    "feed_url": "https://www.theguardian.com/world/rss",
+    "category": "society",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "news"
+  },
+  {
+    "source_id": "aljazeera_english",
+    "name": "Al Jazeera English 半岛电视台英语 (直连)",
+    "url": "https://www.aljazeera.com/xml/rss/all.xml",
+    "feed_url": "https://www.aljazeera.com/xml/rss/all.xml",
+    "category": "society",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "news"
+  },
+  {
     "source_id": "wallstreetcn_live",
     "name": "华尔街见闻实时快讯 (全球宏观与市场异动)",
     "url": "https://dedicated.wallstreetcn.com/rss.xml",
@@ -366,7 +386,7 @@
     "feed_url": "https://www.chinanews.com/rss/scroll-news.xml",
     "category": "society",
     "source_type": "rss",
-    "source_tier": "B",
+    "source_tier": "A",
     "freshness": "news"
   },
   {
