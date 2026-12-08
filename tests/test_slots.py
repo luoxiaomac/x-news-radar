@@ -10,9 +10,12 @@ from radar.ranker import allocate_slots, final_score, select
 
 class SlotTests(RadarTestCase):
     def test_formula(self) -> None:
-        # ai=10, health=10, hours=0 -> 10 * 1.0 / 2^1.3
+        # ai=10, health=10, hours=0 -> normalized denom ((0+2)/2)^1.3 = 1 -> 10
         got = final_score(10.0, 10.0, 0.0)
-        self.assertAlmostEqual(got, 10.0 / (2 ** 1.3), places=9)
+        self.assertAlmostEqual(got, 10.0, places=9)
+        # hours=6 with defaults (offset 2, exp 1.3) -> 10 / ((6+2)/2)^1.3
+        got = final_score(10.0, 10.0, 6.0)
+        self.assertAlmostEqual(got, 10.0 / (4 ** 1.3), places=9)
 
     def test_eleven_seven_two(self) -> None:
         # 15 core >= 6.5, 12 explore >= 6.5, 5 in 6.0-6.49, 4 below 6.0

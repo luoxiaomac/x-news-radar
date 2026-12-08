@@ -6,7 +6,8 @@
     "feed_url": "https://simonwillison.net/atom/everything/",
     "category": "AI",
     "source_type": "atom",
-    "source_tier": "S"
+    "source_tier": "S",
+    "freshness": "evergreen"
   },
   {
     "source_id": "hn_show",
@@ -15,7 +16,8 @@
     "feed_url": "https://hnrss.org/show?points=30",
     "category": "tech",
     "source_type": "rss",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "evergreen"
   },
   {
     "source_id": "marginal_revolution",
@@ -24,7 +26,8 @@
     "feed_url": "https://marginalrevolution.com/feed",
     "category": "economics",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "hackaday",
@@ -33,7 +36,8 @@
     "feed_url": "https://hackaday.com/blog/feed/",
     "category": "tech",
     "source_type": "rss",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "evergreen"
   },
   {
     "source_id": "quanta_magazine",
@@ -42,7 +46,8 @@
     "feed_url": "https://api.quantamagazine.org/feed/",
     "category": "science",
     "source_type": "rss",
-    "source_tier": "S"
+    "source_tier": "S",
+    "freshness": "evergreen"
   },
   {
     "source_id": "phys_org",
@@ -51,7 +56,8 @@
     "feed_url": "https://phys.org/rss-feed/",
     "category": "science",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "nautilus_sci",
@@ -60,7 +66,8 @@
     "feed_url": "https://nautil.us/feed/",
     "category": "science",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "psypost",
@@ -69,7 +76,8 @@
     "feed_url": "https://www.psypost.org/feed/",
     "category": "psychology",
     "source_type": "rss",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "evergreen"
   },
   {
     "source_id": "psyche_co",
@@ -78,7 +86,8 @@
     "feed_url": "https://psyche.co/feed",
     "category": "psychology",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "the_conversation",
@@ -87,7 +96,8 @@
     "feed_url": "https://theconversation.com/us/articles.atom",
     "category": "society",
     "source_type": "atom",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "atlas_obscura",
@@ -96,7 +106,8 @@
     "feed_url": "https://www.atlasobscura.com/feeds/latest",
     "category": "oddities",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "jstor_daily",
@@ -105,7 +116,8 @@
     "feed_url": "https://daily.jstor.org/feed/",
     "category": "society",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "aeon_essays",
@@ -114,7 +126,8 @@
     "feed_url": "https://aeon.co/feed.rss",
     "category": "psychology",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "public_domain_review",
@@ -123,7 +136,8 @@
     "feed_url": "https://publicdomainreview.org/rss.xml",
     "category": "oddities",
     "source_type": "rss",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "evergreen"
   },
   {
     "source_id": "smithsonian_smartnews",
@@ -132,7 +146,8 @@
     "feed_url": "https://www.smithsonianmag.com/rss/smart-news/",
     "category": "oddities",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "v2ex_create",
@@ -141,7 +156,8 @@
     "feed_url": "https://www.v2ex.com/feed/create.xml",
     "category": "tech",
     "source_type": "atom",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "evergreen"
   },
   {
     "source_id": "sspai_main",
@@ -150,7 +166,8 @@
     "feed_url": "https://sspai.com/feed",
     "category": "tech",
     "source_type": "rss",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "evergreen"
   },
   {
     "source_id": "chinanews_society",
@@ -159,7 +176,8 @@
     "feed_url": "https://www.chinanews.com/rss/society.xml",
     "category": "society",
     "source_type": "rss",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "news"
   },
   {
     "source_id": "ifanr_feed",
@@ -168,7 +186,8 @@
     "feed_url": "https://www.ifanr.com/feed",
     "category": "tech",
     "source_type": "rss",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "evergreen"
   },
   {
     "source_id": "gcores_all",
@@ -177,7 +196,8 @@
     "feed_url": "https://www.gcores.com/rss",
     "category": "subculture",
     "source_type": "rss",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "evergreen"
   },
   {
     "source_id": "ruanyifeng_blog",
@@ -186,7 +206,8 @@
     "feed_url": "https://www.ruanyifeng.com/blog/atom.xml",
     "category": "tech",
     "source_type": "atom",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "kr36_main",
@@ -195,7 +216,8 @@
     "feed_url": "https://www.36kr.com/feed",
     "category": "tech",
     "source_type": "rss",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "evergreen"
   },
   {
     "source_id": "sinica_research",
@@ -204,7 +226,8 @@
     "feed_url": "https://research.sinica.edu.tw/feed/",
     "category": "science",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "neureality",
@@ -213,7 +236,8 @@
     "feed_url": "https://neu-reality.com/feed/",
     "category": "psychology",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "pansci_asia",
@@ -222,7 +246,8 @@
     "feed_url": "https://pansci.asia/feed",
     "category": "science",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "kexue_fm",
@@ -231,7 +256,8 @@
     "feed_url": "https://kexue.fm/feed",
     "category": "science",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "crossing_cw",
@@ -240,7 +266,8 @@
     "feed_url": "https://crossing.cw.com.tw/rss",
     "category": "society",
     "source_type": "rss",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "evergreen"
   },
   {
     "source_id": "reuters_breaking_1h",
@@ -249,7 +276,8 @@
     "feed_url": "https://news.google.com/rss/search?q=site:reuters.com+when:1h&hl=en-US&gl=US&ceid=US:en",
     "category": "economics",
     "source_type": "rss",
-    "source_tier": "S"
+    "source_tier": "S",
+    "freshness": "news"
   },
   {
     "source_id": "ap_breaking_1h",
@@ -258,7 +286,8 @@
     "feed_url": "https://news.google.com/rss/search?q=site:apnews.com+when:1h&hl=en-US&gl=US&ceid=US:en",
     "category": "society",
     "source_type": "rss",
-    "source_tier": "S"
+    "source_tier": "S",
+    "freshness": "news"
   },
   {
     "source_id": "bloomberg_markets_1h",
@@ -267,7 +296,8 @@
     "feed_url": "https://news.google.com/rss/search?q=site:bloomberg.com+when:1h&hl=en-US&gl=US&ceid=US:en",
     "category": "economics",
     "source_type": "rss",
-    "source_tier": "S"
+    "source_tier": "S",
+    "freshness": "news"
   },
   {
     "source_id": "bbc_world_fast",
@@ -276,7 +306,8 @@
     "feed_url": "https://feeds.bbci.co.uk/news/world/rss.xml",
     "category": "society",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "news"
   },
   {
     "source_id": "npr_news_fast",
@@ -285,7 +316,8 @@
     "feed_url": "https://feeds.npr.org/1001/rss.xml",
     "category": "society",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "news"
   },
   {
     "source_id": "wallstreetcn_live",
@@ -294,7 +326,8 @@
     "feed_url": "https://dedicated.wallstreetcn.com/rss.xml",
     "category": "economics",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "news"
   },
   {
     "source_id": "cls_telegraph",
@@ -303,7 +336,8 @@
     "feed_url": "http://127.0.0.1:1200/cls/telegraph",
     "category": "economics",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "news"
   },
   {
     "source_id": "thepaper_fast",
@@ -312,7 +346,8 @@
     "feed_url": "http://127.0.0.1:1200/thepaper/channel/25950",
     "category": "society",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "news"
   },
   {
     "source_id": "caixin_hot",
@@ -321,7 +356,8 @@
     "feed_url": "http://127.0.0.1:1200/caixin/latest",
     "category": "economics",
     "source_type": "rss",
-    "source_tier": "A"
+    "source_tier": "A",
+    "freshness": "evergreen"
   },
   {
     "source_id": "chinanews_scroll",
@@ -330,7 +366,8 @@
     "feed_url": "https://www.chinanews.com/rss/scroll-news.xml",
     "category": "society",
     "source_type": "rss",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "news"
   },
   {
     "source_id": "reddit_nottheonion",
@@ -339,7 +376,8 @@
     "feed_url": "https://www.reddit.com/r/nottheonion/",
     "category": "society",
     "source_type": "reddit",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "evergreen"
   },
   {
     "source_id": "reddit_crazyideas",
@@ -348,7 +386,8 @@
     "feed_url": "https://www.reddit.com/r/crazyideas/",
     "category": "society",
     "source_type": "reddit",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "evergreen"
   },
   {
     "source_id": "reddit_showerthoughts",
@@ -357,7 +396,8 @@
     "feed_url": "https://www.reddit.com/r/Showerthoughts/",
     "category": "society",
     "source_type": "reddit",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "evergreen"
   },
   {
     "source_id": "reddit_boringdystopia",
@@ -366,6 +406,7 @@
     "feed_url": "https://www.reddit.com/r/boringdystopia/",
     "category": "society",
     "source_type": "reddit",
-    "source_tier": "B"
+    "source_tier": "B",
+    "freshness": "evergreen"
   }
 ]

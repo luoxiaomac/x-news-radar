@@ -60,7 +60,7 @@ python3 run.py --mock-llm --seed-fixtures --skip-fetch
 
 ## 勾选表单第二行说明（form_blurb）
 
-简报表单若用勾选框让用户点选题：选项标题用完整事实标题（不向用户显示 `#编号`）；第二行用 DeepSeek 事实说明（`radar/form_blurb.py`），把事情讲清楚，供决定要不要点开。这不是写作切口 / hook / cut。调用：`generate_form_blurbs(conn, items, ...)`，字段名 `form_blurb`。
+每次推送先发灵感卡片，再跟一张可勾选表单（提示语「勾几条你感兴趣、想让我挖的」）。选项标题用完整事实标题（不向用户显示 `#编号`）；第二行用 DeepSeek 事实说明（`radar/form_blurb.py`），把事情讲清楚，供决定要不要点开。这不是写作切口 / hook / cut。调用：`generate_form_blurbs(conn, items, ...)`，字段名 `form_blurb`。
 
 ## 推送格式（极简灵感卡片流）
 
@@ -95,8 +95,10 @@ python3 feedback.py "#104 展开"
 ## 排序公式
 
 ```text
-FinalScore = ai_base_score * (0.8 + 0.02 * health_score) / (HoursSinceSeen + 2)^1.3
+FinalScore = ai_base_score * (0.8 + 0.02 * health_score) / ((HoursSinceSeen + hours_offset) / hours_offset)^recency_exp
 ```
+
+时效衰减按信源的 `freshness` 分两档（`sources.json` 里标，`config.yaml` 的 `ranker.freshness` 配参数）：分母做了归一化，刚入库（0 小时）时两档都除以 1，起点相同。news 档 `hours_offset=24`、`recency_exp=1.6`，两三天后明显掉分；evergreen 档 `hours_offset=168`、`recency_exp=0.35`，一周尺度上只缓慢下降。信源没标 freshness 时走 `default`（evergreen）。
 
 槽位：exploit 11（`is_core` 且 >= 6.5）/ explore 7（非核心且 >= 6.5）/ random 2（剩余池 >= 6.0）。软配额，宁缺毋滥，不互相填补。
 
@@ -115,4 +117,4 @@ python3 -m unittest discover -s tests -v
 
 ## 信源
 
-`sources.json` 为跨语言信源清单，含 `category` / `source_type` / `source_tier`（S/A/B）。loader 把 `url` 映射为 `feed_url`。`source_tier` 为 S 或 A 的进入 exploit，B 进入 explore。抓取失败不会让进程退出；五次连续失败后自动停用该源。 财联社、澎湃、财新三条走本机 RSSHub（`http://127.0.0.1:1200/...`），部署说明见 `AGENT.md`。
+`sources.json` 为跨语言信源清单，含 `category` / `source_type` / `source_tier`（S/A/B）/ `freshness`（news / evergreen）。loader 把 `url` 映射为 `feed_url`。`source_tier` 为 S 或 A 的进入 exploit，B 进入 explore。抓取失败不会让进程退出；五次连续失败后自动停用该源。 财联社、澎湃、财新三条走本机 RSSHub（`http://127.0.0.1:1200/...`），部署说明见 `AGENT.md`。

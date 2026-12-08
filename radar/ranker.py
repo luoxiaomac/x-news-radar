@@ -12,6 +12,38 @@ from radar.db import rank_pool
 
 UTC = timezone.utc
 
+FRESHNESS_TIERS = ("news", "evergreen")
+DEFAULT_FRESHNESS = "evergreen"
+# Fallbacks when neither the tier nor legacy top-level keys are configured.
+BUILTIN_DECAY = {
+    "news": (24.0, 1.6),
+    "evergreen": (168.0, 0.35),
+}
+
+
+def resolve_freshness(ranker: dict[str, Any], freshness: str | None) -> str:
+    """Map a source's freshness tag to a known tier; unknown/missing -> default tier."""
+    cfg_fresh = ranker.get("freshness") or {}
+    default = str(cfg_fresh.get("default") or DEFAULT_FRESHNESS).strip().lower()
+    if default not in FRESHNESS_TIERS:
+        default = DEFAULT_FRESHNESS
+    tier = str(freshness or "").strip().lower()
+    return tier if tier in FRESHNESS_TIERS else default
+
+
+def decay_params(ranker: dict[str, Any], freshness: str | None) -> tuple[float, float]:
+    """Return (hours_offset, recency_exp) for the source's freshness tier.
+
+    Order: ranker.freshness.<tier> -> legacy ranker.hours_offset/recency_exp -> builtin.
+    """
+    tier = resolve_freshness(ranker, freshness)
+    cfg_fresh = ranker.get("freshness") or {}
+    tier_cfg = cfg_fresh.get(tier) if isinstance(cfg_fresh.get(tier), dict) else {}
+    builtin_offset, builtin_exp = BUILTIN_DECAY[tier]
+    offset = tier_cfg.get("hours_offset", ranker.get("hours_offset", builtin_offset))
+    exp = tier_cfg.get("recency_exp", ranker.get("recency_exp", builtin_exp))
+    return float(offset), float(exp)
+
 
 def hours_since_seen(first_seen_at: str, now: datetime | None = None) -> float:
     now = now or datetime.now(UTC)
@@ -36,8 +68,14 @@ def final_score(
     hours_offset: float = 2.0,
     recency_exp: float = 1.3,
 ) -> float:
+    """final = ai * (health_base + health_coef * health) / ((hours + offset) / offset) ** exp
+
+    The recency multiplier is normalized: at hours=0 every tier divides by 1.0.
+    """
     numerator = float(ai_base_score) * (health_base + health_coef * float(health_score))
-    denom = (float(hours) + hours_offset) ** recency_exp
+    if hours_offset <= 0:
+        raise ValueError("hours_offset must be > 0 for normalized recency decay")
+    denom = ((float(hours) + hours_offset) / hours_offset) ** recency_exp
     if denom <= 0:
         return 0.0
     return numerator / denom
@@ -46,14 +84,17 @@ def final_score(
 def _as_candidate(row: sqlite3.Row, cfg: dict[str, Any], now: datetime) -> dict[str, Any]:
     ranker = cfg["ranker"]
     hours = hours_since_seen(row["first_seen_at"], now=now)
+    source_freshness = row["freshness"] if "freshness" in row.keys() else None
+    freshness = resolve_freshness(ranker, source_freshness)
+    hours_offset, recency_exp = decay_params(ranker, freshness)
     score = final_score(
         float(row["ai_base_score"]),
         float(row["health_score"]),
         hours,
         health_base=float(ranker["health_base"]),
         health_coef=float(ranker["health_coef"]),
-        hours_offset=float(ranker["hours_offset"]),
-        recency_exp=float(ranker["recency_exp"]),
+        hours_offset=hours_offset,
+        recency_exp=recency_exp,
     )
     return {
         "article_id": int(row["article_id"]),
@@ -68,6 +109,7 @@ def _as_candidate(row: sqlite3.Row, cfg: dict[str, Any], now: datetime) -> dict[
         "fact_certainty": row["fact_certainty"] if "fact_certainty" in row.keys() else None,
         "source_id": row["source_id"],
         "category": row["category"],
+        "freshness": freshness,
         "row": row,
         "slot": None,
     }

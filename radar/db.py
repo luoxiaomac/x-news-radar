@@ -91,6 +91,8 @@ def init_schema(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE sources ADD COLUMN source_type TEXT")
     if "source_tier" not in cols:
         conn.execute("ALTER TABLE sources ADD COLUMN source_tier TEXT")
+    if "freshness" not in cols:
+        conn.execute("ALTER TABLE sources ADD COLUMN freshness TEXT")
     article_cols = {
         row[1]
         for row in conn.execute("PRAGMA table_info(articles)").fetchall()
@@ -118,12 +120,13 @@ def sync_sources(conn: sqlite3.Connection, sources_path: Path | None = None) -> 
         is_core = 1 if source_is_core(item) else 0
         source_type = item.get("source_type")
         source_tier = item.get("source_tier")
+        freshness = item.get("freshness")
         if existing:
             conn.execute(
                 """
                 UPDATE sources
                 SET name = ?, feed_url = ?, category = ?, is_core = ?,
-                    source_type = ?, source_tier = ?, notes = ?, enabled = 1
+                    source_type = ?, source_tier = ?, freshness = ?, notes = ?, enabled = 1
                 WHERE source_id = ?
                 """,
                 (
@@ -133,6 +136,7 @@ def sync_sources(conn: sqlite3.Connection, sources_path: Path | None = None) -> 
                     is_core,
                     source_type,
                     source_tier,
+                    freshness,
                     item.get("notes"),
                     source_id,
                 ),
@@ -142,8 +146,8 @@ def sync_sources(conn: sqlite3.Connection, sources_path: Path | None = None) -> 
                 """
                 INSERT INTO sources (
                     source_id, name, feed_url, category, source_type, source_tier,
-                    is_core, enabled, consecutive_failures, health_score, notes
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 0, 10.0, ?)
+                    freshness, is_core, enabled, consecutive_failures, health_score, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 10.0, ?)
                 """,
                 (
                     source_id,
@@ -152,6 +156,7 @@ def sync_sources(conn: sqlite3.Connection, sources_path: Path | None = None) -> 
                     item["category"],
                     source_type,
                     source_tier,
+                    freshness,
                     is_core,
                     item.get("notes"),
                 ),
@@ -377,7 +382,8 @@ def rank_pool(conn: sqlite3.Connection, min_score: float = 0.0) -> list[sqlite3.
     return list(
         conn.execute(
             """
-            SELECT a.*, s.health_score, s.is_core, s.category, s.name AS source_name
+            SELECT a.*, s.health_score, s.is_core, s.category, s.freshness,
+                   s.name AS source_name
             FROM articles a
             JOIN sources s ON s.source_id = a.source_id
             WHERE a.status = 'scored'
