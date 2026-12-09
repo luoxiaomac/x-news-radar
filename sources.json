@@ -10,6 +10,136 @@
     "freshness": "evergreen"
   },
   {
+    "source_id": "openai_news",
+    "name": "OpenAI News (一手模型与产品发布)",
+    "url": "https://openai.com/news/rss.xml",
+    "feed_url": "https://openai.com/news/rss.xml",
+    "category": "AI",
+    "source_type": "rss",
+    "source_tier": "S",
+    "freshness": "news"
+  },
+  {
+    "source_id": "google_ai_blog",
+    "name": "Google AI Blog (Gemini与AI产品发布)",
+    "url": "https://blog.google/technology/ai/rss/",
+    "feed_url": "https://blog.google/technology/ai/rss/",
+    "category": "AI",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "news"
+  },
+  {
+    "source_id": "deepmind_blog",
+    "name": "Google DeepMind Blog (前沿模型与科学突破)",
+    "url": "https://deepmind.google/blog/rss.xml",
+    "feed_url": "https://deepmind.google/blog/rss.xml",
+    "category": "AI",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "evergreen"
+  },
+  {
+    "source_id": "huggingface_blog",
+    "name": "Hugging Face Blog (开源模型与AI工具生态)",
+    "url": "https://huggingface.co/blog/feed.xml",
+    "feed_url": "https://huggingface.co/blog/feed.xml",
+    "category": "AI",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "news"
+  },
+  {
+    "source_id": "techcrunch_ai",
+    "name": "TechCrunch AI (AI新品与融资快讯)",
+    "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+    "feed_url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+    "category": "AI",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "news"
+  },
+  {
+    "source_id": "theverge_ai",
+    "name": "The Verge AI (消费级AI产品与行业动态)",
+    "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+    "feed_url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+    "category": "AI",
+    "source_type": "atom",
+    "source_tier": "A",
+    "freshness": "news"
+  },
+  {
+    "source_id": "arstechnica_tech",
+    "name": "Ars Technica Technology Lab (硬核科技与AI评测)",
+    "url": "https://feeds.arstechnica.com/arstechnica/technology-lab",
+    "feed_url": "https://feeds.arstechnica.com/arstechnica/technology-lab",
+    "category": "tech",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "evergreen"
+  },
+  {
+    "source_id": "latent_space",
+    "name": "Latent Space (AI工程师前沿技术观察)",
+    "url": "https://www.latent.space/feed",
+    "feed_url": "https://www.latent.space/feed",
+    "category": "AI",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "evergreen"
+  },
+  {
+    "source_id": "github_trending",
+    "name": "GitHub Trending Daily (每日全站热门开源项目)",
+    "url": "https://mshibanami.github.io/GitHubTrendingRSS/daily/all.xml",
+    "feed_url": "https://mshibanami.github.io/GitHubTrendingRSS/daily/all.xml",
+    "category": "tech",
+    "source_type": "atom",
+    "source_tier": "A",
+    "freshness": "news"
+  },
+  {
+    "source_id": "hn_frontpage",
+    "name": "Hacker News 首页高赞 (≥100赞极客与开源风向)",
+    "url": "https://hnrss.org/frontpage?points=100",
+    "feed_url": "https://hnrss.org/frontpage?points=100",
+    "category": "tech",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "news"
+  },
+  {
+    "source_id": "product_hunt",
+    "name": "Product Hunt (每日新产品与AI应用发布)",
+    "url": "https://www.producthunt.com/feed",
+    "feed_url": "https://www.producthunt.com/feed",
+    "category": "tech",
+    "source_type": "atom",
+    "source_tier": "B",
+    "freshness": "news"
+  },
+  {
+    "source_id": "lobsters",
+    "name": "Lobsters (高信噪比程序员与系统工程社区)",
+    "url": "https://lobste.rs/rss",
+    "feed_url": "https://lobste.rs/rss",
+    "category": "tech",
+    "source_type": "rss",
+    "source_tier": "B",
+    "freshness": "evergreen"
+  },
+  {
+    "source_id": "github_changelog",
+    "name": "GitHub Changelog (GitHub官方新功能与开发者工具)",
+    "url": "https://github.blog/changelog/feed/",
+    "feed_url": "https://github.blog/changelog/feed/",
+    "category": "tech",
+    "source_type": "rss",
+    "source_tier": "B",
+    "freshness": "news"
+  },
+  {
     "source_id": "hn_show",
     "name": "Show HN (独立开发者与冷门工具)",
     "url": "https://hnrss.org/show?points=30",
