@@ -140,6 +140,126 @@
     "freshness": "news"
   },
   {
+    "source_id": "github_trending_python",
+    "name": "GitHub Trending Python (每日Python热门开源项目)",
+    "url": "https://mshibanami.github.io/GitHubTrendingRSS/daily/python.xml",
+    "feed_url": "https://mshibanami.github.io/GitHubTrendingRSS/daily/python.xml",
+    "category": "AI",
+    "source_type": "atom",
+    "source_tier": "A",
+    "freshness": "news"
+  },
+  {
+    "source_id": "github_trending_ts",
+    "name": "GitHub Trending TypeScript (每日TS/前端/Agent热门项目)",
+    "url": "https://mshibanami.github.io/GitHubTrendingRSS/daily/typescript.xml",
+    "feed_url": "https://mshibanami.github.io/GitHubTrendingRSS/daily/typescript.xml",
+    "category": "tech",
+    "source_type": "atom",
+    "source_tier": "B",
+    "freshness": "news"
+  },
+  {
+    "source_id": "hf_daily_papers",
+    "name": "Hugging Face Daily Papers (每日高赞AI论文风向标)",
+    "url": "https://papers.takara.ai/api/feed",
+    "feed_url": "https://papers.takara.ai/api/feed",
+    "category": "AI",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "news"
+  },
+  {
+    "source_id": "import_ai",
+    "name": "Import AI (Jack Clark AI政策与前沿观察)",
+    "url": "https://importai.substack.com/feed",
+    "feed_url": "https://importai.substack.com/feed",
+    "category": "AI",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "evergreen"
+  },
+  {
+    "source_id": "404_media",
+    "name": "404 Media (AI滥用、黑客与互联网深度奇闻)",
+    "url": "https://www.404media.co/rss/",
+    "feed_url": "https://www.404media.co/rss/",
+    "category": "tech",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "evergreen"
+  },
+  {
+    "source_id": "astral_codex",
+    "name": "Astral Codex Ten (跨界深度长文与反直觉推演)",
+    "url": "https://www.astralcodexten.com/feed",
+    "feed_url": "https://www.astralcodexten.com/feed",
+    "category": "psychology",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "evergreen"
+  },
+  {
+    "source_id": "qbitai",
+    "name": "量子位 QbitAI (中国AI前沿动态与新品快讯)",
+    "url": "https://www.qbitai.com/feed",
+    "feed_url": "https://www.qbitai.com/feed",
+    "category": "AI",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "news"
+  },
+  {
+    "source_id": "geekpark",
+    "name": "极客公园 GeekPark (中国大模型与科技商业动向)",
+    "url": "https://www.geekpark.net/rss",
+    "feed_url": "https://www.geekpark.net/rss",
+    "category": "AI",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "news"
+  },
+  {
+    "source_id": "infoq_cn",
+    "name": "InfoQ 中文 (中国AI工程实践与架构一线动态)",
+    "url": "https://www.infoq.cn/feed",
+    "feed_url": "https://www.infoq.cn/feed",
+    "category": "AI",
+    "source_type": "rss",
+    "source_tier": "A",
+    "freshness": "news"
+  },
+  {
+    "source_id": "leiphone",
+    "name": "雷锋网 (中国AI产品与产业应用报道)",
+    "url": "https://www.leiphone.com/feed",
+    "feed_url": "https://www.leiphone.com/feed",
+    "category": "AI",
+    "source_type": "rss",
+    "source_tier": "B",
+    "freshness": "news"
+  },
+  {
+    "source_id": "tmtpost",
+    "name": "钛媒体 (中国科技商业与产业晨报)",
+    "url": "https://www.tmtpost.com/rss.xml",
+    "feed_url": "https://www.tmtpost.com/rss.xml",
+    "category": "tech",
+    "source_type": "rss",
+    "source_tier": "B",
+    "freshness": "news"
+  },
+  {
+    "source_id": "oschina_news",
+    "name": "开源中国 OSCHINA (国内开源社区与AI生态资讯)",
+    "url": "https://www.oschina.net/news/rss",
+    "feed_url": "https://www.oschina.net/news/rss",
+    "category": "tech",
+    "source_type": "rss",
+    "source_tier": "B",
+    "freshness": "news"
+  },
+  {
     "source_id": "hn_show",
     "name": "Show HN (独立开发者与冷门工具)",
     "url": "https://hnrss.org/show?points=30",
@@ -558,5 +678,25 @@
     "source_type": "reddit",
     "source_tier": "B",
     "freshness": "evergreen"
+  },
+  {
+    "source_id": "reddit_localllama",
+    "name": "r/LocalLLaMA（开源大模型权重、量化实测与本地部署一线现场）",
+    "url": "https://www.reddit.com/r/LocalLLaMA/",
+    "feed_url": "https://www.reddit.com/r/LocalLLaMA/",
+    "category": "AI",
+    "source_type": "reddit",
+    "source_tier": "A",
+    "freshness": "news"
+  },
+  {
+    "source_id": "reddit_openai",
+    "name": "r/OpenAI（OpenAI 新品实测、技巧与真实用户反馈）",
+    "url": "https://www.reddit.com/r/OpenAI/",
+    "feed_url": "https://www.reddit.com/r/OpenAI/",
+    "category": "AI",
+    "source_type": "reddit",
+    "source_tier": "B",
+    "freshness": "news"
   }
 ]

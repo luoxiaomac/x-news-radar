@@ -88,7 +88,7 @@ SQLite 库（WAL）会在首次成功运行 `run.py` 时由程序自己建。不
    - 全球冷门奇闻（如 Atlas Obscura、Smithsonian Smart News）
    - 商业与市场异动（如 Reuters、Bloomberg、华尔街见闻；财联社/财新在没有本机 RSSHub 时先不用）
    - 中文科技与社会、国际快讯
-   - 四个 Reddit 社区（日常轮次用浏览器采集：r/nottheonion、r/crazyideas、r/Showerthoughts、r/boringdystopia）
+   - 六个 Reddit 社区（日常轮次用浏览器采集：r/nottheonion、r/crazyideas、r/Showerthoughts、r/boringdystopia、r/LocalLLaMA、r/OpenAI）
 
    询问：以上是预装的跨领域长尾信源。直接回复「确认」就开机首航，或告诉我想删掉哪类、加上哪些常看的博客或主题。
    再问一句：你平时在 X 上主要写什么赛道？或最反感哪类新闻？一句话即可，我会写进 `taste.md`。

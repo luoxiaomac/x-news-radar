@@ -92,7 +92,9 @@ python3 -m venv .venv
    打开并采集热门帖（标题、原帖 permalink、正文/自述摘要、社区名）：
    - [r/nottheonion](https://www.reddit.com/r/nottheonion/)：比洋葱新闻还离谱的真实奇闻
    - [r/crazyideas](https://www.reddit.com/r/crazyideas/) 与 [r/Showerthoughts](https://www.reddit.com/r/Showerthoughts/)：高密度脑洞与反常识观点
-   - [r/boringdystopia](https://www.reddit.com/r/boringdystopia/)：赛博朋克式的荒诞社会切片  
+   - [r/boringdystopia](https://www.reddit.com/r/boringdystopia/)：赛博朋克式的荒诞社会切片
+   - [r/LocalLLaMA](https://www.reddit.com/r/LocalLLaMA/)：开源大模型权重、量化实测与本地部署一线现场
+   - [r/OpenAI](https://www.reddit.com/r/OpenAI/)：OpenAI 新品实测、技巧与真实用户反馈
    按 `radar/reddit_ingest.py` 的 JSON 格式落盘后执行 `python3 -m radar.reddit_ingest <文件>`，写入同一个 `radar.db`。这些源的 `source_type` 是 `reddit`，RSS 抓取会跳过它们，避免把列表页当成订阅、连续失败后被停用。
 2. **统一流水线**  
    在项目目录用虚拟环境执行 `.venv/bin/python3 run.py --json`：抓取 `sources.json` 里的 RSS/Atom、去重、DeepSeek 打分、选槽；对展示条目补全文、写摘要并压成 hook/切口卡片。`stdout` 为含 `form_blurb` 的 JSON，日志走 `stderr`。

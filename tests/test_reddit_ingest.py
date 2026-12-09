@@ -51,6 +51,14 @@ class RedditIngestTests(RadarTestCase):
             resolve_source_id({"source_id": "reddit_boringdystopia"}, self.known),
             "reddit_boringdystopia",
         )
+        self.assertEqual(
+            resolve_source_id({"subreddit": "r/LocalLLaMA"}, {"reddit_localllama"}),
+            "reddit_localllama",
+        )
+        self.assertEqual(
+            resolve_source_id({"subreddit": "r/OpenAI"}, {"reddit_openai"}),
+            "reddit_openai",
+        )
 
     def test_unknown_subreddit_errors(self) -> None:
         with self.assertRaises(ValueError):
@@ -108,15 +116,22 @@ class RedditIngestTests(RadarTestCase):
 
         with patch("radar.fetcher.requests.get", side_effect=fake_get):
             stats = fetch_all(self.conn)
+        expected_reddit = sum(
+            1
+            for row in json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))
+            if row.get("source_type") == "reddit"
+        )
         reddit_feeds = [
             "https://www.reddit.com/r/nottheonion/",
             "https://www.reddit.com/r/crazyideas/",
             "https://www.reddit.com/r/Showerthoughts/",
             "https://www.reddit.com/r/boringdystopia/",
+            "https://www.reddit.com/r/LocalLLaMA/",
+            "https://www.reddit.com/r/OpenAI/",
         ]
         for feed in reddit_feeds:
             self.assertNotIn(feed, called_urls)
-        self.assertGreaterEqual(stats.get("skipped", 0), 4)
+        self.assertEqual(stats.get("skipped", 0), expected_reddit)
         # reddit sources stay enabled
         enabled = self.conn.execute(
             """
@@ -124,7 +139,7 @@ class RedditIngestTests(RadarTestCase):
             WHERE source_type = 'reddit' AND enabled = 1
             """
         ).fetchone()["n"]
-        self.assertEqual(enabled, 4)
+        self.assertEqual(enabled, expected_reddit)
 
 
 if __name__ == "__main__":

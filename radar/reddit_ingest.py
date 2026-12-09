@@ -37,6 +37,12 @@ SOURCE_ALIASES = {
     "reddit_boringdystopia": "reddit_boringdystopia",
     "boringdystopia": "reddit_boringdystopia",
     "r/boringdystopia": "reddit_boringdystopia",
+    "reddit_localllama": "reddit_localllama",
+    "localllama": "reddit_localllama",
+    "r/localllama": "reddit_localllama",
+    "reddit_openai": "reddit_openai",
+    "openai": "reddit_openai",
+    "r/openai": "reddit_openai",
 }
 
 
