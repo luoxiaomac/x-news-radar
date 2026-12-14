@@ -80,8 +80,21 @@ def seed_mock_articles(conn) -> int:
 def _prepare_display(conn, selected, *, mock_llm: bool, cfg: dict, display_max: int):
     """Summarize + card + form_blurb only the items that will be shown; leave the rest unmarked."""
     slot_weights = (cfg.get("ranker") or {}).get("slots")
+    notifier_cfg = cfg.get("notifier") or {}
     to_show = pick_for_display(
-        selected, display_max=display_max, slot_weights=slot_weights
+        selected,
+        display_max=display_max,
+        slot_weights=slot_weights,
+        breaking_pin_max=int(notifier_cfg.get("breaking_pin_max", 2)),
+        breaking_pin_max_age_hours=float(
+            notifier_cfg.get("breaking_pin_max_age_hours", 4)
+        ),
+        breaking_pin_min_score=float(notifier_cfg.get("breaking_pin_min_score", 8.0)),
+        weekly_commentary_max_per_8=int(
+            notifier_cfg.get("weekly_commentary_max_per_8", 3)
+        ),
+        weekly_commentary_sources=notifier_cfg.get("weekly_commentary_sources"),
+        weekly_title_markers=notifier_cfg.get("weekly_title_markers"),
     )
     print(
         f"[display] showing={len(to_show)} "

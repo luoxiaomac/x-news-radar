@@ -9,7 +9,7 @@ from pathlib import Path
 
 from tests.support import RadarTestCase, add_article
 
-from radar import load_config
+from radar import load_config, normalize_track
 from radar.db import connect, rank_pool, sync_sources
 from radar.ranker import decay_params, final_score, resolve_freshness, select
 
@@ -107,7 +107,7 @@ class FreshnessDbTests(RadarTestCase):
             n=1,
             status="scored",
             ai_base_score=8.0,
-            first_seen_at=_seen(now, 72),
+            first_seen_at=_seen(now, 6),
         )
         evergreen_id = add_article(
             self.conn,
@@ -116,14 +116,17 @@ class FreshnessDbTests(RadarTestCase):
             n=2,
             status="scored",
             ai_base_score=8.0,
-            first_seen_at=_seen(now, 72),
+            first_seen_at=_seen(now, 6),
         )
-        pool = {r["article_id"]: r["freshness"] for r in rank_pool(self.conn)}
-        self.assertEqual(pool[news_id], "news")
-        self.assertEqual(pool[evergreen_id], "evergreen")
+        pool = {r["article_id"]: dict(r) for r in rank_pool(self.conn)}
+        self.assertEqual(pool[news_id]["freshness"], "news")
+        self.assertEqual(normalize_track(pool[news_id]["track"]), "breaking")
+        self.assertEqual(pool[evergreen_id]["freshness"], "evergreen")
 
         selected = {c["article_id"]: c for c in select(self.conn, now=now)}
-        self.assertEqual(selected[news_id]["freshness"], "news")
+        # track-aware ranking resolves reuters onto the steeper breaking tier
+        self.assertEqual(selected[news_id]["freshness"], "breaking")
+        self.assertEqual(selected[news_id]["track"], "breaking")
         self.assertEqual(selected[evergreen_id]["freshness"], "evergreen")
         self.assertLess(
             selected[news_id]["final_score"], selected[evergreen_id]["final_score"]

@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from html import unescape
+from pathlib import Path
 
 import feedparser
 import requests
 from bs4 import BeautifulSoup
 
-from radar import load_config
+from radar import ROOT, load_config
 from radar.db import (
     enabled_sources,
     insert_article,
@@ -111,6 +113,99 @@ def _download_feed_entries(
     return records
 
 
+
+X_INBOX_PATH = ROOT / "data" / "x_inbox.json"
+X_INBOX_SOURCE_ID = "x_breaking_inbox"
+
+
+def _ensure_x_inbox_source(conn: sqlite3.Connection) -> None:
+    """Guarantee FK row for X hotspot inbox imports."""
+    conn.execute(
+        """
+        INSERT INTO sources (
+            source_id, name, feed_url, category, source_type, source_tier,
+            freshness, track, is_core, enabled, consecutive_failures, health_score, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 0, 10.0, ?)
+        ON CONFLICT(source_id) DO UPDATE SET
+            track = 'breaking',
+            freshness = 'news',
+            source_type = 'inbox',
+            enabled = 0,
+            name = excluded.name
+        """,
+        (
+            X_INBOX_SOURCE_ID,
+            "X 原生热点收件箱",
+            "https://x-news-radar.local/inbox/x-breaking",
+            "society",
+            "inbox",
+            "S",
+            "news",
+            "breaking",
+            "Grok X 热点桥接；不走 RSS",
+        ),
+    )
+    conn.commit()
+
+
+def import_x_inbox(
+    conn: sqlite3.Connection,
+    inbox_path: str | Path | None = None,
+) -> dict[str, int]:
+    """Import data/x_inbox.json into articles as breaking; clear file to []."""
+    path = Path(inbox_path) if inbox_path is not None else X_INBOX_PATH
+    if not path.exists():
+        return {"inserted": 0, "seen": 0, "cleared": 0}
+    raw = path.read_text(encoding="utf-8").strip()
+    if not raw:
+        path.write_text("[]\n", encoding="utf-8")
+        return {"inserted": 0, "seen": 0, "cleared": 1}
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        print(f"[x_inbox] invalid JSON, leave file untouched: {exc}")
+        return {"inserted": 0, "seen": 0, "cleared": 0}
+    if not isinstance(payload, list) or not payload:
+        path.write_text("[]\n", encoding="utf-8")
+        return {"inserted": 0, "seen": 0, "cleared": 1}
+
+    _ensure_x_inbox_source(conn)
+    inserted = 0
+    for item in payload:
+        if not isinstance(item, dict):
+            continue
+        title = " ".join(str(item.get("title") or item.get("text") or "").split())
+        url = str(item.get("url") or item.get("original_url") or item.get("link") or "").strip()
+        if not title or not url:
+            continue
+        published = item.get("published_at") or item.get("posted_at")
+        if published is not None:
+            published = str(published)
+        snapshot = " ".join(
+            str(
+                item.get("content_snapshot")
+                or item.get("summary")
+                or item.get("text")
+                or title
+            ).split()
+        )[:500]
+        article_id = insert_article(
+            conn,
+            source_id=X_INBOX_SOURCE_ID,
+            original_url=clean_url(url) or url,
+            url_hash=url_hash(url),
+            title=title,
+            content_snapshot=snapshot,
+            published_at=published,
+            track="breaking",
+        )
+        if article_id is not None:
+            inserted += 1
+    path.write_text("[]\n", encoding="utf-8")
+    print(f"[x_inbox] imported={inserted} seen={len(payload)} cleared=1")
+    return {"inserted": inserted, "seen": len(payload), "cleared": 1}
+
+
 def fetch_source(
     conn: sqlite3.Connection,
     source: sqlite3.Row,
@@ -150,20 +245,28 @@ def fetch_all(conn: sqlite3.Connection, cfg: dict | None = None) -> dict[str, in
     max_entries = int(fetch_cfg["max_entries_per_source"])
     max_workers = max(1, int(fetch_cfg.get("max_workers", 8)))
 
-    inserted = 0
+    inbox_stats = import_x_inbox(conn)
+    inserted = int(inbox_stats.get("inserted", 0))
     failures = 0
     ok = 0
     skipped = 0
     fetchable: list[sqlite3.Row] = []
     for source in enabled_sources(conn):
-        if str(source["source_type"] or "").strip().lower() == "reddit":
+        stype = str(source["source_type"] or "").strip().lower()
+        if stype in {"reddit", "inbox"}:
             skipped += 1
-            print(f"[fetch] {source['source_id']}: skipped (reddit)")
+            print(f"[fetch] {source['source_id']}: skipped ({stype or 'unknown'})")
             continue
         fetchable.append(source)
 
     if not fetchable:
-        return {"inserted": 0, "ok": 0, "failures": 0, "skipped": skipped}
+        return {
+            "inserted": inserted,
+            "ok": 0,
+            "failures": 0,
+            "skipped": skipped,
+            "x_inbox": int(inbox_stats.get("inserted", 0)),
+        }
 
     results: dict[str, tuple[list[dict[str, str | None]] | None, Exception | None]] = {}
     if max_workers == 1 or len(fetchable) == 1:
@@ -224,7 +327,13 @@ def fetch_all(conn: sqlite3.Connection, cfg: dict | None = None) -> dict[str, in
         inserted += n
         ok += 1
         print(f"[fetch] {sid}: +{n}")
-    return {"inserted": inserted, "ok": ok, "failures": failures, "skipped": skipped}
+    return {
+        "inserted": inserted,
+        "ok": ok,
+        "failures": failures,
+        "skipped": skipped,
+        "x_inbox": int(inbox_stats.get("inserted", 0)),
+    }
 
 
 def article_body_text(html: str, limit: int = 12000) -> str:

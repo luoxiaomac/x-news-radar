@@ -84,7 +84,7 @@ def certainty_suffix(
     if thin or st == "reddit" or len(snap.strip()) < 80:
         tags.append("⚠️单源")
     fc = (fact_certainty or "").strip().lower()
-    if fc == "low":
+    if fc in {"low", "unverified"}:
         tags.append("❓未证实")
     return (" | " + " | ".join(tags)) if tags else ""
 

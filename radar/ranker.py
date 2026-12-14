@@ -7,28 +7,54 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any
 
-from radar import load_config
+from radar import load_config, normalize_track
 from radar.db import feedback_stats, rank_pool
 
 UTC = timezone.utc
 
-FRESHNESS_TIERS = ("news", "evergreen")
+FRESHNESS_TIERS = ("breaking", "news", "evergreen")
 DEFAULT_FRESHNESS = "evergreen"
 # Fallbacks when neither the tier nor legacy top-level keys are configured.
 BUILTIN_DECAY = {
-    "news": (24.0, 1.6),
+    "breaking": (4.0, 2.2),
+    "news": (24.0, 1.6),  # legacy alias; prefer breaking when track is available
     "evergreen": (168.0, 0.35),
 }
 
 
-def resolve_freshness(ranker: dict[str, Any], freshness: str | None) -> str:
-    """Map a source's freshness tag to a known tier; unknown/missing -> default tier."""
+def resolve_freshness(
+    ranker: dict[str, Any],
+    freshness: str | None,
+    track: str | None = None,
+) -> str:
+    """Map track/freshness onto a decay tier.
+
+    - If `track` is set, prefer it (breaking|evergreen); freshness=news == breaking.
+    - If only `freshness` is set and it names a configured tier (news/breaking/evergreen),
+      keep that tier so legacy config keys and unit tests still work.
+    """
     cfg_fresh = ranker.get("freshness") or {}
     default = str(cfg_fresh.get("default") or DEFAULT_FRESHNESS).strip().lower()
     if default not in FRESHNESS_TIERS:
         default = DEFAULT_FRESHNESS
+
+    if track is not None and str(track).strip() != "":
+        resolved = normalize_track(track, freshness)
+        if resolved == "breaking":
+            return "breaking" if isinstance(cfg_fresh.get("breaking"), dict) else "news"
+        return "evergreen"
+
     tier = str(freshness or "").strip().lower()
-    return tier if tier in FRESHNESS_TIERS else default
+    if tier in FRESHNESS_TIERS and (
+        isinstance(cfg_fresh.get(tier), dict) or tier in BUILTIN_DECAY
+    ):
+        return tier
+    if tier in {"news", "breaking"}:
+        return "breaking" if isinstance(cfg_fresh.get("breaking"), dict) else "news"
+    if tier == "evergreen":
+        return "evergreen"
+    return default
+
 
 
 def decay_params(ranker: dict[str, Any], freshness: str | None) -> tuple[float, float]:
@@ -165,6 +191,41 @@ def final_score(
     return numerator / denom
 
 
+def news_recency_factor(hours: float, boost_cfg: dict[str, Any]) -> float:
+    """Retention of an undecayed news score, higher inside 8h and 24h."""
+    f8 = float(boost_cfg.get("within_8h_factor", 0.90))
+    f24 = float(boost_cfg.get("within_24h_factor", 0.72))
+    f48 = float(boost_cfg.get("at_48h_factor", 0.40))
+    age = max(0.0, float(hours))
+    if age <= 8.0:
+        return 1.0 - (1.0 - f8) * (age / 8.0)
+    if age <= 24.0:
+        return f8 - (f8 - f24) * ((age - 8.0) / 16.0)
+    if age <= 48.0:
+        return f24 - (f24 - f48) * ((age - 24.0) / 24.0)
+    return f48
+
+
+def apply_news_recency_boost(
+    score: float,
+    hours: float,
+    freshness: str,
+    ranker: dict[str, Any],
+) -> float:
+    """Lift breaking/news items inside 8h and 24h without changing the stored decay curve."""
+    boost_cfg = ranker.get("news_recency_boost") or {}
+    if not boost_cfg.get("enabled", False):
+        return score
+    if freshness not in {"breaking", "news"}:
+        return score
+    offset, exp = decay_params(ranker, freshness)
+    if offset <= 0:
+        return score
+    current = ((float(hours) + offset) / offset) ** exp
+    target = news_recency_factor(hours, boost_cfg)
+    return float(score) * current * target
+
+
 def _as_candidate(
     row: sqlite3.Row,
     cfg: dict[str, Any],
@@ -175,8 +236,10 @@ def _as_candidate(
     ranker = cfg["ranker"]
     published_at = row["published_at"] if "published_at" in row.keys() else None
     hours = effective_age_hours(published_at, row["first_seen_at"], now=now)
-    source_freshness = row["freshness"] if "freshness" in row.keys() else None
-    freshness = resolve_freshness(ranker, source_freshness)
+    keys = set(row.keys())
+    source_freshness = row["freshness"] if "freshness" in keys else None
+    source_track = row["track"] if "track" in keys else None
+    freshness = resolve_freshness(ranker, source_freshness, track=source_track)
     hours_offset, recency_exp = decay_params(ranker, freshness)
     pref_cfg = ranker.get("preference") or {}
     if pref_cfg.get("enabled", True) and pref_stats:
@@ -206,6 +269,7 @@ def _as_candidate(
         )
         * pref_mult
     )
+    score = apply_news_recency_boost(score, hours, freshness, ranker)
     return {
         "article_id": int(row["article_id"]),
         "is_core": bool(row["is_core"]),
@@ -221,6 +285,7 @@ def _as_candidate(
         "source_id": row["source_id"],
         "category": row["category"],
         "freshness": freshness,
+        "track": "breaking" if freshness in {"breaking", "news"} else "evergreen",
         "row": row,
         "slot": None,
     }

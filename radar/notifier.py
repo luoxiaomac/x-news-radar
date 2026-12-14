@@ -29,7 +29,10 @@ def backfill_url(conn, article_id: int, claimed_url: str | None = None) -> str:
 def format_item(item: dict[str, Any], original_url: str) -> str:
     """Three-line inspiration card: hook / 切口 / source URL."""
     aid = int(item["article_id"])
-    label = slot_label(item.get("slot"))
+    if item.get("breaking_pin"):
+        label = "⚡快讯"
+    else:
+        label = slot_label(item.get("slot"))
     hook = " ".join(str(item.get("hook") or item.get("title") or "").split())
     cut = " ".join(str(item.get("cut") or item.get("angle") or "").split())
     suffix = str(item.get("card_suffix") or "")
@@ -79,51 +82,203 @@ def _display_slot_quotas(
     return quotas
 
 
+def _is_breaking_item(item: dict[str, Any]) -> bool:
+    track = str(item.get("track") or "").strip().lower()
+    freshness = str(item.get("freshness") or "").strip().lower()
+    return track in {"breaking", "news"} or freshness in {"breaking", "news"}
+
+
+def pick_breaking_pins(
+    items: list[dict[str, Any]],
+    *,
+    pin_max: int = 2,
+    max_age_hours: float = 4.0,
+    min_score: float = 8.0,
+) -> list[dict[str, Any]]:
+    """Pick up to pin_max heavy breaking items; never pad empty seats."""
+    if pin_max <= 0 or not items:
+        return []
+    rank_key = lambda c: (-float(c.get("final_score") or 0.0), int(c["article_id"]))
+    eligible: list[dict[str, Any]] = []
+    for item in items:
+        if not _is_breaking_item(item):
+            continue
+        age = float(item.get("hours_since_seen") or 0.0)
+        if age > float(max_age_hours):
+            continue
+        if float(item.get("ai_base_score") or 0.0) < float(min_score):
+            continue
+        eligible.append(item)
+    eligible.sort(key=rank_key)
+    pinned: list[dict[str, Any]] = []
+    for item in eligible[: int(pin_max)]:
+        picked = dict(item)
+        picked["breaking_pin"] = True
+        pinned.append(picked)
+    return pinned
+
+
+DEFAULT_WEEKLY_SOURCES = {
+    "the_conversation",
+    "marginal_revolution",
+    "aeon_essays",
+    "public_domain_review",
+    "astral_codex",
+    "psyche_co",
+    "crossing_cw",
+    "jstor_daily",
+    "ruanyifeng_blog",
+    "import_ai",
+    "kexue_fm",
+    "sspai_main",
+    "gcores_all",
+    "infoq_cn",
+}
+
+
+def is_weekly_commentary(
+    item: dict[str, Any],
+    *,
+    source_ids: set[str] | None = None,
+    title_markers: list[str] | None = None,
+) -> bool:
+    sources = source_ids if source_ids is not None else DEFAULT_WEEKLY_SOURCES
+    markers = title_markers if title_markers is not None else ["周刊"]
+    if str(item.get("source_id") or "") in sources:
+        return True
+    title = str(item.get("title") or "")
+    return any(marker and marker in title for marker in markers)
+
+
+def weekly_commentary_cap(display_max: int, max_per_8: int = 3) -> int:
+    if display_max <= 0 or max_per_8 < 0:
+        return 0
+    return max(0, int(round(display_max * max_per_8 / 8)))
+
+
+def limit_weekly_commentary(
+    shown: list[dict[str, Any]],
+    pool: list[dict[str, Any]],
+    *,
+    display_max: int,
+    max_per_8: int = 3,
+    source_ids: set[str] | None = None,
+    title_markers: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Keep at most 3 weekly/commentary items per 8 displayed; fill gaps from the pool."""
+    cap = weekly_commentary_cap(display_max, max_per_8)
+    weekly_idx = [
+        i
+        for i, item in enumerate(shown)
+        if is_weekly_commentary(item, source_ids=source_ids, title_markers=title_markers)
+    ]
+    if len(weekly_idx) <= cap:
+        return shown
+    drop_n = len(weekly_idx) - cap
+    drop = set(
+        sorted(weekly_idx, key=lambda i: float(shown[i].get("final_score") or 0.0))[:drop_n]
+    )
+    kept_ids = {int(item["article_id"]) for i, item in enumerate(shown) if i not in drop}
+    replacements = sorted(
+        [
+            item
+            for item in pool
+            if int(item["article_id"]) not in kept_ids
+            and not is_weekly_commentary(
+                item, source_ids=source_ids, title_markers=title_markers
+            )
+        ],
+        key=lambda c: (-float(c.get("final_score") or 0.0), int(c["article_id"])),
+    )
+    out: list[dict[str, Any]] = []
+    ri = 0
+    for i, item in enumerate(shown):
+        if i in drop and ri < len(replacements):
+            out.append(dict(replacements[ri]))
+            ri += 1
+        elif i in drop:
+            out.append(dict(item))
+        else:
+            out.append(dict(item))
+    pins = [item for item in out if item.get("breaking_pin")]
+    rest = [item for item in out if not item.get("breaking_pin")]
+    rest.sort(key=lambda c: (-float(c.get("final_score") or 0.0), int(c["article_id"])))
+    return (pins + rest)[: int(display_max)]
+
+
 def pick_for_display(
     items: list[dict[str, Any]],
     *,
     display_max: int = 8,
     slot_weights: dict[str, int] | None = None,
+    breaking_pin_max: int = 2,
+    breaking_pin_max_age_hours: float = 4.0,
+    breaking_pin_min_score: float = 8.0,
+    weekly_commentary_max_per_8: int = 3,
+    weekly_commentary_sources: list[str] | None = None,
+    weekly_title_markers: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Keep top N items balanced across exploit/explore/random slots, then order by score.
+    """Keep ~8 items with optional ⚡快讯 pins on top, then 4:3:1 slot balance.
 
-    Preserves slot diversity (e.g. 4 exploit + 3 explore + 1 random for display_max=8),
-    backfills remaining capacity from leftovers if a slot is short, and leaves the rest
-    unmarked in the backup pool.
+    Breaking pins take seats only when heavy breaking news exists; they are not padded.
     """
     if display_max <= 0 or not items:
         return []
     cap = int(display_max)
     rank_key = lambda c: (-float(c.get("final_score") or 0.0), int(c["article_id"]))
 
+    pins = pick_breaking_pins(
+        items,
+        pin_max=breaking_pin_max,
+        max_age_hours=breaking_pin_max_age_hours,
+        min_score=breaking_pin_min_score,
+    )
+    pinned_ids = {int(c["article_id"]) for c in pins}
+    remain_cap = max(0, cap - len(pins))
+
     by_slot: dict[str, list[dict[str, Any]]] = {slot: [] for slot in SLOT_ORDER}
-    other: list[dict[str, Any]] = []
     for item in items:
+        if int(item["article_id"]) in pinned_ids:
+            continue
         slot = str(item.get("slot") or "")
         if slot in by_slot:
             by_slot[slot].append(item)
-        else:
-            other.append(item)
     for slot in SLOT_ORDER:
         by_slot[slot].sort(key=rank_key)
 
-    quotas = _display_slot_quotas(cap, slot_weights=slot_weights)
+    quotas = _display_slot_quotas(remain_cap, slot_weights=slot_weights)
     picked: list[dict[str, Any]] = []
-    picked_ids: set[int] = set()
+    picked_ids: set[int] = set(pinned_ids)
     for slot in SLOT_ORDER:
         for item in by_slot[slot][: quotas[slot]]:
-            picked.append(item)
+            picked.append(dict(item))
             picked_ids.add(int(item["article_id"]))
 
-    if len(picked) < cap:
+    if len(picked) < remain_cap:
         leftovers = sorted(
             [c for c in items if int(c["article_id"]) not in picked_ids],
             key=rank_key,
         )
-        picked.extend(leftovers[: cap - len(picked)])
+        for item in leftovers[: remain_cap - len(picked)]:
+            picked.append(dict(item))
+            picked_ids.add(int(item["article_id"]))
 
     picked.sort(key=rank_key)
-    return picked[:cap]
+    # Pins stay on top in pin score order; remaining follow score order.
+    shown = (pins + picked)[:cap]
+    source_ids = (
+        {str(s) for s in weekly_commentary_sources}
+        if weekly_commentary_sources is not None
+        else None
+    )
+    return limit_weekly_commentary(
+        shown,
+        items,
+        display_max=cap,
+        max_per_8=int(weekly_commentary_max_per_8),
+        source_ids=source_ids,
+        title_markers=weekly_title_markers,
+    )
 
 
 def render_briefing(conn, items: list[dict[str, Any]], *, now: datetime | None = None) -> str:
@@ -171,11 +326,17 @@ def build_briefing_payload(
         blurb = str(item.get("form_blurb") or "").strip() or fallback_form_blurb(
             title=title, summary=item.get("summary")
         )
+        if item.get("breaking_pin"):
+            slot_lbl = "⚡快讯"
+        else:
+            slot_lbl = slot_label(item.get("slot"))
         out_items.append(
             {
                 "article_id": aid,
                 "slot": str(item.get("slot") or "exploit"),
-                "slot_label": slot_label(item.get("slot")),
+                "slot_label": slot_lbl,
+                "breaking_pin": bool(item.get("breaking_pin")),
+                "track": item.get("track"),
                 "title": title,
                 "hook": hook,
                 "cut": cut,

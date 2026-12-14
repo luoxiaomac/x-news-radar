@@ -31,6 +31,35 @@ def source_is_core(item: dict) -> bool:
 
 def feed_url_of(item: dict) -> str:
     return str(item.get("feed_url") or item.get("url") or "").strip()
+
+
+TRACK_BREAKING = "breaking"
+TRACK_EVERGREEN = "evergreen"
+TRACK_VALUES = frozenset({TRACK_BREAKING, TRACK_EVERGREEN})
+
+
+def normalize_track(track: str | None = None, freshness: str | None = None) -> str:
+    """Map track/freshness aliases onto breaking|evergreen.
+
+    Compatibility: freshness=news == track=breaking; evergreen stays evergreen.
+    """
+    raw = str(track or "").strip().lower()
+    if raw in {"breaking", "news"}:
+        return TRACK_BREAKING
+    if raw == "evergreen":
+        return TRACK_EVERGREEN
+    fresh = str(freshness or "").strip().lower()
+    if fresh in {"news", "breaking"}:
+        return TRACK_BREAKING
+    if fresh == "evergreen":
+        return TRACK_EVERGREEN
+    return TRACK_EVERGREEN
+
+
+def freshness_of_track(track: str | None, freshness: str | None = None) -> str:
+    """Keep legacy freshness column in sync with track (news <-> breaking)."""
+    resolved = normalize_track(track, freshness)
+    return "news" if resolved == TRACK_BREAKING else "evergreen"
 FEEDBACK_MAP = {
     "用了": "used",
     "好": "good",

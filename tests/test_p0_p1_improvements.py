@@ -68,12 +68,12 @@ class SyncSourcesCircuitBreakerTests(RadarTestCase):
 
 
 class GoogleNewsWindowTests(unittest.TestCase):
-    def test_breaking_sources_use_12h_window(self) -> None:
+    def test_breaking_sources_use_1h_window(self) -> None:
         items = json.loads((PROJECT_ROOT / "sources.json").read_text(encoding="utf-8"))
         by_id = {item["source_id"]: item for item in items}
         for sid in ("reuters_breaking_1h", "ap_breaking_1h", "bloomberg_markets_1h"):
-            self.assertIn("when:12h", by_id[sid]["feed_url"], sid)
-            self.assertNotIn("when:1h", by_id[sid]["feed_url"], sid)
+            self.assertIn("when:1h", by_id[sid]["feed_url"], sid)
+            self.assertNotIn("when:12h", by_id[sid]["feed_url"], sid)
 
 
 class SlotBalancedDisplayTests(unittest.TestCase):

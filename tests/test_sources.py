@@ -19,14 +19,16 @@ class SourcesManifestTests(unittest.TestCase):
         for row in items:
             feed = row.get("feed_url") or row.get("url")
             parsed = urlparse(str(feed))
-            if parsed.hostname in {"127.0.0.1", "localhost"}:
+            if row.get("source_type") == "inbox":
+                self.assertTrue(str(feed).startswith("https://"))
+            elif parsed.hostname in {"127.0.0.1", "localhost"}:
                 self.assertEqual(parsed.scheme, "http")
             else:
                 self.assertTrue(str(feed).startswith("https://"))
             self.assertEqual(row.get("url"), row.get("feed_url") or row.get("url"))
             self.assertIn("category", row)
             self.assertIn("source_type", row)
-            self.assertIn(row["source_type"], {"rss", "atom", "reddit"})
+            self.assertIn(row["source_type"], {"rss", "atom", "reddit", "inbox"})
             self.assertIn("source_tier", row)
             self.assertIn(row["source_tier"], {"S", "A", "B"})
             self.assertIn("name", row)

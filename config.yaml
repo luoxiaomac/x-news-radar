@@ -19,7 +19,8 @@ fetch:
 
 dedup:
   jaccard_threshold: 0.65
-  window_hours: 48
+  window_hours: 48            # evergreen 标题软去重窗口
+  breaking_window_hours: 12   # breaking 标题软去重窗口（突发反转要能进池）
 
 analyzer:
   batch_size: 80
@@ -36,15 +37,26 @@ ranker:
   # final = ai_base * (health_base + health_coef * health) / ((hours + hours_offset) / hours_offset) ** recency_exp
   # 归一化：hours=0 时各档都除以 1
   freshness:
+    # news 与 breaking 同义；breaking 超过约 4 小时大幅衰减
     news:
       hours_offset: 24
       recency_exp: 1.6
       max_age_days: 7
+    breaking:
+      hours_offset: 4
+      recency_exp: 2.2
+      max_age_days: 2
     evergreen:
       hours_offset: 168
       recency_exp: 0.35
       max_age_days: 30
-    default: evergreen   # 信源没写 freshness 时用这档
+    default: evergreen   # 信源没写 freshness/track 时用这档
+  # 快讯在 8 小时内、24 小时内提高保留比例。数值是相对未衰减分数的保留系数。
+  news_recency_boost:
+    enabled: true
+    within_8h_factor: 0.90
+    within_24h_factor: 0.72
+    at_48h_factor: 0.40
   preference:
     enabled: true
     min_mult: 0.80       # 强屏蔽/垃圾反馈最多降权到 0.80
@@ -69,6 +81,28 @@ notifier:
   display_max: 8
   next_batch_size: 6
   hook_max_chars: 65
+  breaking_pin_max: 2          # 顶部最多 2 个 [⚡快讯] 置顶席位
+  breaking_pin_max_age_hours: 4
+  breaking_pin_min_score: 8.0
+  # 每 8 条展示里，周刊和评论最多 3 条。换一批 6 条时按比例，最多 2 条。
+  weekly_commentary_max_per_8: 3
+  weekly_title_markers:
+    - 周刊
+  weekly_commentary_sources:
+    - the_conversation
+    - marginal_revolution
+    - aeon_essays
+    - public_domain_review
+    - astral_codex
+    - psyche_co
+    - crossing_cw
+    - jstor_daily
+    - ruanyifeng_blog
+    - import_ai
+    - kexue_fm
+    - sspai_main
+    - gcores_all
+    - infoq_cn
 
 form_blurb:
   max_chars: 70

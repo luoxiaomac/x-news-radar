@@ -27,7 +27,7 @@
 
 ### 雷达负责筛选与排序
 
-抓取、URL 清洗、去重和 SQLite 状态管理全部由本地 Python 完成，不消耗 Token。接入的大模型只按 `taste.md` 里的标准做批量打分，再结合「精准（exploit）、跨界（explore）、盲盒（random）」三种槽位配比以及快讯、常青两档时效衰减，每次挑出 6 到 8 条推送。
+抓取、URL 清洗、去重和 SQLite 状态管理全部由本地 Python 完成，不消耗 Token。接入的大模型只按 `taste.md` 里的标准做批量打分，再结合「精准（exploit）、跨界（explore）、盲盒（random）」三种槽位配比以及 `breaking`（突发）/ `evergreen`（常青）双轨时效衰减，每次挑出 6 到 8 条推送。软去重窗口：突发 12 小时、常青 48 小时；展示顶部最多 2 条 ⚡快讯。
 
 每条推送只包含三样东西：一句反差事实、一个切口、一条由数据库直接回填的原始链接，外加一句不带修辞的客观内容说明（`form_blurb`）。先看事实再决定点不点开，避免被标题党浪费时间。
 
@@ -65,7 +65,7 @@ export DEEPSEEK_API_KEY="your-api-key"
 - **模型配置与密钥隔离**：
   - `radar/analyzer.py` 使用标准 Chat Completions JSON 接口，默认指向 `deepseek-chat`，可在 `config.yaml` 中修改 `api_url` 与 `model` 对接其他兼容 API；密钥仅通过环境变量 `DEEPSEEK_API_KEY` 在用户自己的 Bot 主机或 VPS 本地读取（推荐权限 `600` 的 `~/.secrets/deepseek.env`）。
 - **排序与安全机制**：
-  - 排序公式：`FinalScore = ai_base_score * (0.8 + 0.02 * health_score) * preference_multiplier / ((EffectiveAgeHours + hours_offset) / hours_offset)^recency_exp`。优先取 `published_at` 计算真实年龄，按 `news`（7 天）与 `evergreen`（30 天）做 TTL 过滤，偏好乘数限定在 `[0.80, 1.25]`。
+  - 排序公式：`FinalScore = ai_base_score * (0.8 + 0.02 * health_score) * preference_multiplier / ((EffectiveAgeHours + hours_offset) / hours_offset)^recency_exp`。优先取 `published_at` 计算真实年龄。双轨 TTL：`breaking`（2 天，offset 4 / exp 2.2）与 `evergreen`（30 天，offset 168 / exp 0.35）；旧标签 `news` 视为 `breaking`。偏好乘数限定在 `[0.80, 1.25]`。
   - 防注入与防幻觉：喂给大模型的文章内容经 XML 转义并包裹在不可信数据标签内；模型禁止输出 URL，所有推送链接由 Python 按 `article_id` 从 SQLite 强回填。
 - **AI 接管入口**：仓库根目录的 [`BOT.md`](./BOT.md) 与 [`AGENT.md`](./AGENT.md) 已包含完整的环境检测、自动部署、密钥隔离、定时例程与安全红线说明。
 
@@ -88,7 +88,7 @@ Because scoring uses model tokens, you supply your own LLM API Key. You **never 
 
 ### What the Radar Does
 
-Fetching, URL cleaning, hard/soft deduplication, and SQLite (WAL) state management run in local Python. The LLM scores batches against `taste.md`, then the ranker applies `news` (7d TTL) vs. `evergreen` (30d TTL) decay and slot quotas (`11 exploit : 7 explore : 2 random`) to pick 6–8 items per run (displaying proportional slots such as `4 : 3 : 1`).
+Fetching, URL cleaning, hard/soft deduplication, and SQLite (WAL) state management run in local Python. The LLM scores batches against `taste.md`, then the ranker applies dual-track freshness (`breaking`: 2d TTL, soft-dedup 12h; `evergreen`: 30d TTL, soft-dedup 48h; legacy `news` == `breaking`) and slot quotas (`11 exploit : 7 explore : 2 random`) to pick 6–8 items per run (displaying proportional slots such as `4 : 3 : 1`; at most two ⚡ breaking pins on top).
 
 Each item returns a contrast hook, a writing angle, a SQLite-backfilled `original_url`, and a plain-fact `form_blurb` so you can judge the substance before clicking.
 

@@ -8,7 +8,15 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-from radar import DIM_FIELDS, ROOT, feed_url_of, load_config, source_is_core
+from radar import (
+    DIM_FIELDS,
+    ROOT,
+    feed_url_of,
+    freshness_of_track,
+    load_config,
+    normalize_track,
+    source_is_core,
+)
 
 UTC = timezone.utc
 
@@ -115,6 +123,8 @@ def init_schema(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE sources ADD COLUMN source_tier TEXT")
     if "freshness" not in cols:
         conn.execute("ALTER TABLE sources ADD COLUMN freshness TEXT")
+    if "track" not in cols:
+        conn.execute("ALTER TABLE sources ADD COLUMN track TEXT")
     article_cols = {
         row[1]
         for row in conn.execute("PRAGMA table_info(articles)").fetchall()
@@ -123,6 +133,49 @@ def init_schema(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE articles ADD COLUMN summary TEXT")
     if "feedback_reason" not in article_cols:
         conn.execute("ALTER TABLE articles ADD COLUMN feedback_reason TEXT")
+    if "track" not in article_cols:
+        conn.execute("ALTER TABLE articles ADD COLUMN track TEXT")
+    # Backfill track from freshness aliases (news -> breaking).
+    conn.execute(
+        """
+        UPDATE sources
+        SET track = CASE
+            WHEN lower(coalesce(track, '')) IN ('breaking', 'news') THEN 'breaking'
+            WHEN lower(coalesce(track, '')) = 'evergreen' THEN 'evergreen'
+            WHEN lower(coalesce(freshness, '')) IN ('news', 'breaking') THEN 'breaking'
+            WHEN lower(coalesce(freshness, '')) = 'evergreen' THEN 'evergreen'
+            ELSE 'evergreen'
+        END
+        WHERE track IS NULL OR trim(track) = ''
+           OR lower(track) = 'news'
+        """
+    )
+    conn.execute(
+        """
+        UPDATE sources
+        SET freshness = CASE
+            WHEN lower(coalesce(track, '')) = 'breaking' THEN 'news'
+            ELSE 'evergreen'
+        END
+        WHERE freshness IS NULL OR trim(freshness) = ''
+           OR (lower(track) = 'breaking' AND lower(freshness) != 'news')
+           OR (lower(track) = 'evergreen' AND lower(freshness) != 'evergreen')
+        """
+    )
+    conn.execute(
+        """
+        UPDATE articles
+        SET track = (
+            SELECT CASE
+                WHEN lower(coalesce(s.track, '')) IN ('breaking', 'news') THEN 'breaking'
+                WHEN lower(coalesce(s.freshness, '')) IN ('news', 'breaking') THEN 'breaking'
+                ELSE 'evergreen'
+            END
+            FROM sources s WHERE s.source_id = articles.source_id
+        )
+        WHERE track IS NULL OR trim(track) = '' OR lower(track) = 'news'
+        """
+    )
     x_post_cols = {
         row[1]
         for row in conn.execute("PRAGMA table_info(x_posts)").fetchall()
@@ -133,11 +186,12 @@ def init_schema(conn: sqlite3.Connection) -> None:
 
 
 def sync_sources(conn: sqlite3.Connection, sources_path: Path | None = None) -> int:
-    """Insert new sources; refresh static fields; keep runtime health/enabled."""
+    """Insert new sources; refresh static fields; re-enable JSON sources unless flapping."""
     path = sources_path or (ROOT / "sources.json")
     items = json.loads(path.read_text(encoding="utf-8"))
     upserted = 0
     keep_ids: list[str] = []
+    max_failures = int(load_config().get("fetch", {}).get("max_consecutive_failures", 5))
     for item in items:
         source_id = item["source_id"]
         keep_ids.append(source_id)
@@ -145,20 +199,23 @@ def sync_sources(conn: sqlite3.Connection, sources_path: Path | None = None) -> 
         if not feed_url:
             raise ValueError(f"source {source_id} missing url/feed_url")
         existing = conn.execute(
-            "SELECT source_id, feed_url FROM sources WHERE source_id = ?", (source_id,)
+            "SELECT source_id, feed_url, consecutive_failures FROM sources WHERE source_id = ?",
+            (source_id,),
         ).fetchone()
         is_core = 1 if source_is_core(item) else 0
         source_type = item.get("source_type")
         source_tier = item.get("source_tier")
-        freshness = item.get("freshness")
+        track = normalize_track(item.get("track"), item.get("freshness"))
+        freshness = freshness_of_track(track, item.get("freshness"))
         if existing:
             url_changed = (existing["feed_url"] or "") != feed_url
+            failures = int(existing["consecutive_failures"] or 0)
             if url_changed:
                 conn.execute(
                     """
                     UPDATE sources
                     SET name = ?, feed_url = ?, category = ?, is_core = ?,
-                        source_type = ?, source_tier = ?, freshness = ?, notes = ?,
+                        source_type = ?, source_tier = ?, freshness = ?, track = ?, notes = ?,
                         enabled = 1, consecutive_failures = 0
                     WHERE source_id = ?
                     """,
@@ -170,16 +227,20 @@ def sync_sources(conn: sqlite3.Connection, sources_path: Path | None = None) -> 
                         source_type,
                         source_tier,
                         freshness,
+                        track,
                         item.get("notes"),
                         source_id,
                     ),
                 )
             else:
+                # Present in JSON: refresh metadata and re-enable unless auto-disabled by failures.
+                enabled_sql = "1" if failures < max_failures else "enabled"
                 conn.execute(
-                    """
+                    f"""
                     UPDATE sources
                     SET name = ?, feed_url = ?, category = ?, is_core = ?,
-                        source_type = ?, source_tier = ?, freshness = ?, notes = ?
+                        source_type = ?, source_tier = ?, freshness = ?, track = ?, notes = ?,
+                        enabled = {enabled_sql}
                     WHERE source_id = ?
                     """,
                     (
@@ -190,6 +251,7 @@ def sync_sources(conn: sqlite3.Connection, sources_path: Path | None = None) -> 
                         source_type,
                         source_tier,
                         freshness,
+                        track,
                         item.get("notes"),
                         source_id,
                     ),
@@ -199,8 +261,8 @@ def sync_sources(conn: sqlite3.Connection, sources_path: Path | None = None) -> 
                 """
                 INSERT INTO sources (
                     source_id, name, feed_url, category, source_type, source_tier,
-                    freshness, is_core, enabled, consecutive_failures, health_score, notes
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 10.0, ?)
+                    freshness, track, is_core, enabled, consecutive_failures, health_score, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 10.0, ?)
                 """,
                 (
                     source_id,
@@ -210,6 +272,7 @@ def sync_sources(conn: sqlite3.Connection, sources_path: Path | None = None) -> 
                     source_type,
                     source_tier,
                     freshness,
+                    track,
                     is_core,
                     item.get("notes"),
                 ),
@@ -221,6 +284,10 @@ def sync_sources(conn: sqlite3.Connection, sources_path: Path | None = None) -> 
             f"UPDATE sources SET enabled = 0 WHERE source_id NOT IN ({placeholders})",
             keep_ids,
         )
+    # Inbox bridge is never RSS-fetched; keep row for FK but disabled for fetch_all.
+    conn.execute(
+        "UPDATE sources SET enabled = 0 WHERE source_type = 'inbox'"
+    )
     conn.commit()
     return upserted
 
@@ -278,6 +345,19 @@ def url_hash_exists(conn: sqlite3.Connection, url_hash: str) -> bool:
     return row is not None
 
 
+def _source_track(conn: sqlite3.Connection, source_id: str) -> str:
+    row = conn.execute(
+        "SELECT track, freshness FROM sources WHERE source_id = ?",
+        (source_id,),
+    ).fetchone()
+    if row is None:
+        return normalize_track(None, None)
+    keys = set(row.keys())
+    track = row["track"] if "track" in keys else None
+    freshness = row["freshness"] if "freshness" in keys else None
+    return normalize_track(track, freshness)
+
+
 def insert_article(
     conn: sqlite3.Connection,
     *,
@@ -287,15 +367,17 @@ def insert_article(
     title: str,
     content_snapshot: str,
     published_at: str | None,
+    track: str | None = None,
 ) -> int | None:
     if url_hash_exists(conn, url_hash):
         return None
+    resolved_track = normalize_track(track) if track else _source_track(conn, source_id)
     cur = conn.execute(
         """
         INSERT INTO articles (
             source_id, original_url, url_hash, title, content_snapshot,
-            published_at, first_seen_at, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')
+            published_at, first_seen_at, status, track
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
         """,
         (
             source_id,
@@ -305,6 +387,7 @@ def insert_article(
             content_snapshot,
             published_at,
             now_iso(),
+            resolved_track,
         ),
     )
     conn.commit()
@@ -320,10 +403,12 @@ def recent_articles_for_jaccard(
     return list(
         conn.execute(
             """
-            SELECT article_id, title, status, first_seen_at
-            FROM articles
-            WHERE first_seen_at >= ?
-            ORDER BY article_id
+            SELECT a.article_id, a.title, a.status, a.first_seen_at,
+                   coalesce(nullif(a.track, ''), s.track, s.freshness, 'evergreen') AS track
+            FROM articles a
+            LEFT JOIN sources s ON s.source_id = a.source_id
+            WHERE a.first_seen_at >= ?
+            ORDER BY a.article_id
             """,
             (cutoff,),
         ).fetchall()
@@ -350,7 +435,9 @@ def list_pending(
     rows = list(
         conn.execute(
             """
-            SELECT a.*, s.category, s.name AS source_name, s.is_core
+            SELECT a.*, s.category, s.name AS source_name, s.is_core,
+                   coalesce(nullif(a.track, ''), s.track, s.freshness, 'evergreen') AS track,
+                   s.freshness AS source_freshness
             FROM articles a
             JOIN sources s ON s.source_id = a.source_id
             WHERE a.status = 'pending'
@@ -435,7 +522,11 @@ def rank_pool(conn: sqlite3.Connection, min_score: float = 0.0) -> list[sqlite3.
     return list(
         conn.execute(
             """
-            SELECT a.*, s.health_score, s.is_core, s.category, s.freshness,
+            SELECT a.*, s.health_score, s.is_core, s.category,
+                   coalesce(nullif(a.track, ''), s.track, s.freshness, 'evergreen') AS track,
+                   coalesce(s.freshness, CASE
+                       WHEN lower(coalesce(nullif(a.track, ''), s.track, '')) = 'breaking'
+                       THEN 'news' ELSE 'evergreen' END) AS freshness,
                    s.name AS source_name
             FROM articles a
             JOIN sources s ON s.source_id = a.source_id

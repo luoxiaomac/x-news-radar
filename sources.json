@@ -1,13 +1,14 @@
 [
   {
     "source_id": "simon_willison",
-    "name": "Simon Willison's Weblog (AI工程与本地工具)",
+    "name": "Simon Willison (AI工程与本地工具风向标)",
     "url": "https://simonwillison.net/atom/everything/",
     "feed_url": "https://simonwillison.net/atom/everything/",
     "category": "AI",
     "source_type": "atom",
     "source_tier": "S",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "openai_news",
@@ -17,7 +18,8 @@
     "category": "AI",
     "source_type": "rss",
     "source_tier": "S",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "google_ai_blog",
@@ -27,7 +29,8 @@
     "category": "AI",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "deepmind_blog",
@@ -37,7 +40,8 @@
     "category": "AI",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "huggingface_blog",
@@ -47,7 +51,8 @@
     "category": "AI",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "techcrunch_ai",
@@ -57,7 +62,8 @@
     "category": "AI",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "theverge_ai",
@@ -67,7 +73,8 @@
     "category": "AI",
     "source_type": "atom",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "arstechnica_tech",
@@ -77,7 +84,8 @@
     "category": "tech",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "latent_space",
@@ -87,7 +95,8 @@
     "category": "AI",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "github_trending",
@@ -97,7 +106,8 @@
     "category": "tech",
     "source_type": "atom",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "hn_frontpage",
@@ -107,7 +117,8 @@
     "category": "tech",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "product_hunt",
@@ -117,7 +128,8 @@
     "category": "tech",
     "source_type": "atom",
     "source_tier": "B",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "lobsters",
@@ -127,7 +139,8 @@
     "category": "tech",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "github_changelog",
@@ -137,7 +150,8 @@
     "category": "tech",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "github_trending_python",
@@ -147,7 +161,8 @@
     "category": "AI",
     "source_type": "atom",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "github_trending_ts",
@@ -157,7 +172,8 @@
     "category": "tech",
     "source_type": "atom",
     "source_tier": "B",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "hf_daily_papers",
@@ -167,7 +183,8 @@
     "category": "AI",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "import_ai",
@@ -177,7 +194,8 @@
     "category": "AI",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "404_media",
@@ -187,7 +205,8 @@
     "category": "tech",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "astral_codex",
@@ -197,7 +216,8 @@
     "category": "psychology",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "qbitai",
@@ -207,7 +227,8 @@
     "category": "AI",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "geekpark",
@@ -217,7 +238,8 @@
     "category": "AI",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "infoq_cn",
@@ -227,7 +249,8 @@
     "category": "AI",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "leiphone",
@@ -237,7 +260,8 @@
     "category": "AI",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "tmtpost",
@@ -247,7 +271,8 @@
     "category": "tech",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "oschina_news",
@@ -257,7 +282,8 @@
     "category": "tech",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "hn_show",
@@ -267,7 +293,8 @@
     "category": "tech",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "marginal_revolution",
@@ -277,7 +304,8 @@
     "category": "economics",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "hackaday",
@@ -287,7 +315,8 @@
     "category": "tech",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "quanta_magazine",
@@ -297,7 +326,8 @@
     "category": "science",
     "source_type": "rss",
     "source_tier": "S",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "phys_org",
@@ -307,7 +337,8 @@
     "category": "science",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "nautilus_sci",
@@ -317,7 +348,8 @@
     "category": "science",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "psypost",
@@ -327,7 +359,8 @@
     "category": "psychology",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "psyche_co",
@@ -337,7 +370,8 @@
     "category": "psychology",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "the_conversation",
@@ -347,7 +381,8 @@
     "category": "society",
     "source_type": "atom",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "atlas_obscura",
@@ -356,8 +391,9 @@
     "feed_url": "https://www.atlasobscura.com/feeds/latest",
     "category": "oddities",
     "source_type": "rss",
-    "source_tier": "B",
-    "freshness": "evergreen"
+    "source_tier": "A",
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "jstor_daily",
@@ -367,7 +403,8 @@
     "category": "society",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "aeon_essays",
@@ -377,7 +414,8 @@
     "category": "psychology",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "public_domain_review",
@@ -387,7 +425,8 @@
     "category": "oddities",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "smithsonian_smartnews",
@@ -397,17 +436,19 @@
     "category": "oddities",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "v2ex_create",
-    "name": "V2EX 分享创造 (独立开发与冷门小工具)",
+    "name": "V2EX 分享创造 (国内野生开发与奇葩痛点)",
     "url": "https://www.v2ex.com/feed/create.xml",
     "feed_url": "https://www.v2ex.com/feed/create.xml",
     "category": "tech",
     "source_type": "atom",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "sspai_main",
@@ -417,7 +458,8 @@
     "category": "tech",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "chinanews_society",
@@ -427,7 +469,8 @@
     "category": "society",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "ifanr_feed",
@@ -437,7 +480,8 @@
     "category": "tech",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "gcores_all",
@@ -447,17 +491,19 @@
     "category": "subculture",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "ruanyifeng_blog",
-    "name": "阮一峰的网络日志 (科技周刊与冷知识)",
+    "name": "阮一峰的网络日志 (周刊文摘与冷门数据)",
     "url": "https://www.ruanyifeng.com/blog/atom.xml",
     "feed_url": "https://www.ruanyifeng.com/blog/atom.xml",
     "category": "tech",
     "source_type": "atom",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "kr36_main",
@@ -467,7 +513,8 @@
     "category": "tech",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "sinica_research",
@@ -477,7 +524,8 @@
     "category": "science",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "neureality",
@@ -487,7 +535,8 @@
     "category": "psychology",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "pansci_asia",
@@ -497,7 +546,8 @@
     "category": "science",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "kexue_fm",
@@ -507,7 +557,8 @@
     "category": "science",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "crossing_cw",
@@ -517,47 +568,52 @@
     "category": "society",
     "source_type": "rss",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "reuters_breaking_1h",
-    "name": "Reuters 路透社实时快讯 (过去12小时)",
-    "url": "https://news.google.com/rss/search?q=site:reuters.com+when:12h&hl=en-US&gl=US&ceid=US:en",
-    "feed_url": "https://news.google.com/rss/search?q=site:reuters.com+when:12h&hl=en-US&gl=US&ceid=US:en",
+    "name": "Reuters 路透社实时快讯 (过去1小时)",
+    "url": "https://news.google.com/rss/search?q=site:reuters.com+when:1h&hl=en-US&gl=US&ceid=US:en",
+    "feed_url": "https://news.google.com/rss/search?q=site:reuters.com+when:1h&hl=en-US&gl=US&ceid=US:en",
     "category": "economics",
     "source_type": "rss",
     "source_tier": "S",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "ap_breaking_1h",
-    "name": "AP 美联社实时突发 (过去12小时)",
-    "url": "https://news.google.com/rss/search?q=site:apnews.com+when:12h&hl=en-US&gl=US&ceid=US:en",
-    "feed_url": "https://news.google.com/rss/search?q=site:apnews.com+when:12h&hl=en-US&gl=US&ceid=US:en",
+    "name": "AP 美联社实时突发 (过去1小时)",
+    "url": "https://news.google.com/rss/search?q=site:apnews.com+when:1h&hl=en-US&gl=US&ceid=US:en",
+    "feed_url": "https://news.google.com/rss/search?q=site:apnews.com+when:1h&hl=en-US&gl=US&ceid=US:en",
     "category": "society",
     "source_type": "rss",
     "source_tier": "S",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "bloomberg_markets_1h",
-    "name": "Bloomberg 彭博市场与商业异动 (过去12小时)",
-    "url": "https://news.google.com/rss/search?q=site:bloomberg.com+when:12h&hl=en-US&gl=US&ceid=US:en",
-    "feed_url": "https://news.google.com/rss/search?q=site:bloomberg.com+when:12h&hl=en-US&gl=US&ceid=US:en",
+    "name": "Bloomberg 彭博市场与商业异动 (过去1小时)",
+    "url": "https://news.google.com/rss/search?q=site:bloomberg.com+when:1h&hl=en-US&gl=US&ceid=US:en",
+    "feed_url": "https://news.google.com/rss/search?q=site:bloomberg.com+when:1h&hl=en-US&gl=US&ceid=US:en",
     "category": "economics",
     "source_type": "rss",
     "source_tier": "S",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "bbc_world_fast",
-    "name": "BBC World 国际突发头条 (直连)",
+    "name": "BBC World 国际突发头条",
     "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
     "feed_url": "https://feeds.bbci.co.uk/news/world/rss.xml",
     "category": "society",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "npr_news_fast",
@@ -567,7 +623,8 @@
     "category": "society",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "guardian_world",
@@ -577,7 +634,8 @@
     "category": "society",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "aljazeera_english",
@@ -587,7 +645,8 @@
     "category": "society",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "wallstreetcn_live",
@@ -597,7 +656,8 @@
     "category": "economics",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "cls_telegraph",
@@ -607,7 +667,8 @@
     "category": "economics",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "thepaper_fast",
@@ -617,7 +678,8 @@
     "category": "society",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "caixin_hot",
@@ -627,17 +689,19 @@
     "category": "economics",
     "source_type": "rss",
     "source_tier": "A",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "chinanews_scroll",
-    "name": "中国新闻网 · 24小时即时滚动 (直连)",
+    "name": "中国新闻网 · 24小时即时滚动 (国内政务/突发)",
     "url": "https://www.chinanews.com/rss/scroll-news.xml",
     "feed_url": "https://www.chinanews.com/rss/scroll-news.xml",
     "category": "society",
     "source_type": "rss",
-    "source_tier": "A",
-    "freshness": "news"
+    "source_tier": "B",
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "reddit_nottheonion",
@@ -647,7 +711,8 @@
     "category": "society",
     "source_type": "reddit",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "reddit_crazyideas",
@@ -657,7 +722,8 @@
     "category": "society",
     "source_type": "reddit",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "reddit_showerthoughts",
@@ -667,7 +733,8 @@
     "category": "society",
     "source_type": "reddit",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "reddit_boringdystopia",
@@ -677,7 +744,8 @@
     "category": "society",
     "source_type": "reddit",
     "source_tier": "B",
-    "freshness": "evergreen"
+    "freshness": "evergreen",
+    "track": "evergreen"
   },
   {
     "source_id": "reddit_localllama",
@@ -687,7 +755,8 @@
     "category": "AI",
     "source_type": "reddit",
     "source_tier": "A",
-    "freshness": "news"
+    "freshness": "news",
+    "track": "breaking"
   },
   {
     "source_id": "reddit_openai",
@@ -697,6 +766,74 @@
     "category": "AI",
     "source_type": "reddit",
     "source_tier": "B",
+    "freshness": "news",
+    "track": "breaking"
+  },
+  {
+    "source_id": "whitehouse_briefs",
+    "name": "白宫官网简报与行政令一手源",
+    "url": "https://www.whitehouse.gov/briefings-statements/feed/",
+    "feed_url": "https://www.whitehouse.gov/briefings-statements/feed/",
+    "category": "society",
+    "source_type": "rss",
+    "source_tier": "S",
+    "track": "breaking",
     "freshness": "news"
+  },
+  {
+    "source_id": "36kr_newsflashes",
+    "name": "36氪 7×24小时商业异动快讯",
+    "url": "https://www.36kr.com/feed-newsflash",
+    "feed_url": "https://www.36kr.com/feed-newsflash",
+    "category": "business",
+    "source_type": "rss",
+    "source_tier": "B",
+    "track": "breaking",
+    "freshness": "news"
+  },
+  {
+    "source_id": "linux_do_latest",
+    "name": "Linux.do 极客社区最新动态",
+    "url": "https://linux.do/latest.rss",
+    "feed_url": "https://linux.do/latest.rss",
+    "category": "tech",
+    "source_type": "rss",
+    "source_tier": "B",
+    "track": "evergreen",
+    "freshness": "evergreen"
+  },
+  {
+    "source_id": "entomology_today",
+    "name": "Entomology Today (昆虫学：欺骗、寄生与博弈)",
+    "url": "https://entomologytoday.org/feed/",
+    "feed_url": "https://entomologytoday.org/feed/",
+    "category": "science",
+    "source_type": "rss",
+    "source_tier": "B",
+    "track": "evergreen",
+    "freshness": "evergreen"
+  },
+  {
+    "source_id": "medievalists",
+    "name": "Medievalists.net (中世纪荒诞制度与历史切片)",
+    "url": "https://www.medievalists.net/feed/",
+    "feed_url": "https://www.medievalists.net/feed/",
+    "category": "oddities",
+    "source_type": "rss",
+    "source_tier": "B",
+    "track": "evergreen",
+    "freshness": "evergreen"
+  },
+  {
+    "source_id": "x_breaking_inbox",
+    "name": "X 原生热点收件箱",
+    "url": "https://x-news-radar.local/inbox/x-breaking",
+    "feed_url": "https://x-news-radar.local/inbox/x-breaking",
+    "category": "society",
+    "source_type": "inbox",
+    "source_tier": "S",
+    "track": "breaking",
+    "freshness": "news",
+    "notes": "Grok X 热点桥接写入 data/x_inbox.json；fetcher 导入，不走 RSS"
   }
 ]
